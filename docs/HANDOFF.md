@@ -29,11 +29,12 @@ git branch -a
 
 **重要：仓库是 Private，需要 GitHub 账号 `yuxinLi2007` 的访问权限。**
 
-- 如果开发还在某个未合并的分支上，**必须检出那个分支**，不要只看 `main`：
+- `main` 现在已包含 REPO-01，是稳定基线；如果开发还在某个未合并的分支上，**必须检出那个分支**。恢复 S03 时从 `main` 新建 `feat/s03-ocr`：
 
 ```powershell
-git switch migration/reproducible-project   # REPO-01 迁移分支（示例）
-git switch feat/s03-ocr                     # S03 开发分支（示例）
+git switch main
+git pull --ff-only
+git switch -c feat/s03-ocr                  # S03 开发分支（当前下一步）
 git log -1 --oneline                        # 记下当前提交
 ```
 

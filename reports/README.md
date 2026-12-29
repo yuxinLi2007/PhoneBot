@@ -10,7 +10,7 @@
 | [S01-camera-v1.md](S01-camera-v1.md) | S01 摄像头与无线预览 | 通过 | 历史正式报告，保留原文 |
 | [S02-calibration-v1.md](S02-calibration-v1.md) | S02 屏幕检测与九点校准 | 通过 | S02-A 带标记 + S02-B 普通手机界面，保留原文 |
 | [NET01-network-v1.md](NET01-network-v1.md) | NET-01 局域网通信架构升级 | 通过 | NET01-1.0.2 真机验收，保留原文 |
-| [REPO01-migration-v1.md](REPO01-migration-v1.md) | REPO-01 仓库改造与 Git 工作流 | 待验收 | 受测提交 `5317285` 的本机与 GitHub 远端克隆、测试与固件干净构建已验证；分支已推送、PR #1 未合并，待验收 |
+| [REPO01-migration-v1.md](REPO01-migration-v1.md) | REPO-01 仓库改造与 Git 工作流 | 通过 | 受测提交 `5317285`；PR #1 已合并（`2db4015`），`main` 98 文件逐 blob 一致，回归 115 通过 / 2 跳过 / 0 失败；第二台实体电脑未验证 |
 | [TEMPLATE.md](TEMPLATE.md) | — | — | 后续阶段报告模板 |
 
 - `S01-camera-draft.md` 是早期现场草稿，仅作历史保留，**不是当前结论**；S01 结论以 `S01-camera-v1.md` 为准。

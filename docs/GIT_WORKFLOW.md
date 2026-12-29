@@ -35,8 +35,8 @@ git pull --ff-only
 | 分支 | 用途 | 说明 |
 | --- | --- | --- |
 | `main` | 稳定、可接手的版本 | 只接受经审查/测试的合并；**禁止直接在 `main` 上开发或提交** |
-| `migration/reproducible-project` | REPO-01 仓库迁移 | REPO-01 改造分支；已推送远端并创建 PR #1（未合并），本机与 GitHub 远端克隆复验通过，待用户验收后合并 |
-| `feat/<名称>` | 新功能 | 例如 S03：`feat/s03-ocr` |
+| `migration/reproducible-project` | REPO-01 仓库迁移 | 历史分支；已完成并通过验收，PR #1 已合并（merge commit `2db4015`）；本机与 GitHub 远端克隆复验通过，保留备查 |
+| `feat/<名称>` | 新功能 | 当前下一步 S03：`feat/s03-ocr`（从 `main` 建立） |
 | `fix/<名称>` | 缺陷修复 | 例如 `fix/network-proxy-bypass` |
 | `test/<名称>` | 只补测试 | 例如 `test/s02b-negatives` |
 | `docs/<名称>` | 只改文档/报告 | 例如 `docs/repo01-report` |
@@ -192,7 +192,7 @@ git show <commit> --stat                              # 那次提交改了什么
 ## 10. 跨电脑交接
 
 1. 在新电脑上克隆：`git clone https://github.com/yuxinLi2007/PhoneBot.git`。
-2. **检出实际工作分支**（未合并时不要只拉 `main`）：`git switch migration/reproducible-project` 或 `feat/s03-ocr`。
+2. **检出实际工作分支**（未合并时不要只拉 `main`）：当前 `main` 已是 REPO-01 后的稳定基线；恢复 S03 时从 `main` 新建 `feat/s03-ocr`。
 3. 按 [`docs/HANDOFF.md`](HANDOFF.md) 安装依赖、跑 `demo` / `test` / `build-firmware`。
 4. 私人数据（`data/`、`logs/`、`backup/`）与 `.venv` **不随 Git 迁移**，需要时从原电脑经 U 盘等物理方式自行拷贝；
    没有这些数据时，依赖它们的测试会如实 `skipped`。
