@@ -1,0 +1,57 @@
+PhoneBot | ESP32-S3-EYE V2.2 局域网摄像头固件
+固件版本：NET01-1.0.2（STA 主模式 + AP 备用配网）
+Windows · ESP-IDF v5.4.x · COM5 默认串口
+
+一、这个固件做什么
+  开发板启动后先初始化 OV2640 摄像头；已保存家庭 Wi-Fi 时，主动连接 2.4 GHz 路由器，
+  通过 DHCP 获得局域网 IP，并在同一局域网提供网页与图像接口。
+  电脑始终保持原来的互联网连接，不需要也不允许为了取图切换电脑 Wi-Fi。
+  保留接口：/ 网页预览、/capture 800×600 JPEG、/still 1600×1200 JPEG、/status 状态 JSON。
+  /capture 与 /still 需要访问码（串口命令 phonebot-token 查看，只在本机使用）。
+  板上小屏不显示属于本固件已知设计，请看电脑串口或浏览器。
+
+二、首次配网（手机操作，电脑无需切 Wi-Fi）
+  未保存家庭 Wi-Fi 或连接失败时，开发板会开启备用热点 PhoneBot-XXXX（名称以实际串口为准）。
+  1. 电脑打开只读串口：在仓库根目录执行
+       .\tools\open-phonebot-serial.ps1
+     它执行 idf.py -p COM5 monitor --no-reset，只读日志，不烧录、不擦除。
+  2. 在串口窗口输入 phonebot-ap 并回车，现场查看 AP_SSID 与 AP_PASSWORD。
+     这两个值和手机访问码都不要发给 AI、不要写入代码、报告、聊天或 GitHub。
+  3. 手机连接该热点，浏览器打开 http://192.168.4.1/setup （或串口显示的 ap_ip）。
+     填写家里 2.4 GHz Wi-Fi 的名称与密码，点“保存并连接”。电脑不需要切 Wi-Fi。
+  4. 约 10–30 秒后串口会显示 ONLINE 与局域网地址；连接成功后备用热点会自动关闭。
+  5. 浏览器打开 http://phonebot.local/ 或串口显示的局域网 IP；电脑可访问
+     http://<局域网IP>/status 检查 sta_connected=true。
+  6. 若失败：确认是 2.4 GHz、密码大小写正确；可在串口输入 phonebot-status 查看状态。
+     重新配网可输入 phonebot-provision（立即打开备用热点），或 phonebot-clear-wifi
+     （清除已保存 Wi-Fi 并进入配网；两者都会改 NVS，需用户确认后再用）。
+
+三、电脑端使用
+  1. 安装环境（只在本机 .venv 中安装，不提交虚拟环境）：
+       powershell -ExecutionPolicy Bypass -File .\tools\setup.ps1
+  2. 自动发现设备并查看 /status：
+       .\.venv\Scripts\python.exe -m host.network.device
+     也可手动指定：--url http://<局域网IP>；无法解析 phonebot.local 时直接用 IP。
+  3. 访问码只在当前 PowerShell 会话设置（不要写进文件）：
+       $env:PHONEBOT_TOKEN = '<在串口用 phonebot-token 查看的值>'
+  4. 串口默认 COM5；端口变化时用 $env:PHONEBOT_PORT 指定，并先确认实际端口。
+
+四、编译与烧录（分开执行，烧录必须另行获得用户明确确认）
+  1. 先加载 ESP-IDF 环境（默认 C:\Espressif\frameworks\esp-idf-v5.4.3；
+     其他位置设置 PHONEBOT_IDF_PATH）：
+       . .\tools\init-idf.ps1
+       Set-Location .\eye_wifi
+  2. 只编译（不连接、不烧录，产物在 eye_wifi\build\，已被 .gitignore 忽略）：
+       idf.py build
+     通过标志：Project build complete. 且生成 eye_wifi.bin。
+  3. 只有用户明确确认“现有固件、目标固件、端口与命令”后，才可烧录：
+       idf.py -p COM5 flash
+     禁止 erase-flash、强制烧录参数、修改 eFuse 或安全配置、操作 SD 卡。
+
+五、安全与恢复边界
+  - 本工程不包含家庭 Wi-Fi 密码、热点密码或 API 访问码的源码默认值；凭据保存在开发板 NVS，
+    普通日志不会打印密码。NVS 保护能力有限，后续安全升级见 docs/NETWORK.md。
+  - 不把摄像头服务做端口映射、内网穿透或公网暴露。
+  - 烧录前若需保留旧板状态，按团队备份流程完整备份 Flash 到本机 backup/，校验大小与 SHA-256，
+    并保存恢复说明；备份、原始串口日志、照片与凭据均不得上传 GitHub。
+  - 本固件 NET01-1.0.2 已在当前开发板完成真机验收；换板或换 IDF 版本后需重新验收并记录。
