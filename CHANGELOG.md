@@ -5,13 +5,16 @@
 
 ## [待验收] 2026-12-29 — REPO-01 本地仓库迁移与 Git 标准化开发工作流
 
-**状态：本地迁移与开发工作区自动化回归完成；干净克隆与固件干净构建验证待受测提交后执行；未推送 GitHub、未烧录、未操作 SD 卡、未切换 Wi-Fi。**
+**状态：本地迁移、受测代码提交、本机干净克隆 setup/demo/test/build-firmware 与固件干净构建验证全部完成；正式报告待验收；未推送 GitHub、未烧录、未操作 SD 卡、未切换 Wi-Fi。**
 
 - 建立唯一 Git 工作区与迁移分支 `migration/reproducible-project`；原工程与旧报告克隆原位保留。
 - 迁入 `eye_wifi/`（NET01-1.0.2）、`host/`、`tools/`、`docs/`、历史正式报告、依赖锁定与公开合成 fixture；排除 `.venv`、`data/`、`logs/`、`backup/`、构建目录、模型二进制和私人实拍。
 - 新增 `tools/setup.ps1`、`test.ps1`、`demo.ps1`、`build-firmware.ps1`（只编译）与 `host/tools/screen_demo.py` 无板合成演示；新增 `docs/GIT_WORKFLOW.md`、`docs/HANDOFF.md`、`docs/MODELS.md`，重写 `README.md`、`AGENTS.md`、`reports/README.md` 与旧 `.clinerules` 报告规则。
 - 测试与工具去除本机绝对路径；2 项依赖私人实拍的测试可跳过；`tools/phonebot_report.py` 支持 `REPO01`–`REPO99` 并停用 `--send`，仅保留离线检查。
-- 开发工作区回归：117 项中 115 通过、2 跳过、0 失败；合成演示 6/6 符合预期。干净克隆验证结果将在 `reports/REPO01-migration-v1.md`（待验收）中记录。
+- 受测代码提交：`531728525081cda8d62960a1e20384ccf9370393`（并修复 `test_s03_debug` 把一次性 OCR 预热计入超时导致的干净克隆偶发失败）。
+- 开发工作区与本机干净克隆（`D:\PhoneBot-Dev-Clean-2`）回归：全量 117 项中 115 通过、2 跳过、0 失败；2 项仅因不携带私人实拍样本而跳过；合成演示 6/6 符合预期。
+- 本机干净克隆验收：`setup.ps1` 132.5 秒成功（Python 3.11.7、OpenCV 5.1.0、NumPy 2.4.6、ONNX Runtime 1.20.1、RapidOCR 1.4.4）；`demo.ps1` 19.6 秒；`test.ps1` 连续两次通过；`build-firmware.ps1` 166.9 秒，1,101/1,101 步骤，0 警告、0 错误。固件产物 1,008,272 字节，SHA-256 `3A61872CF891B253F2790FEA1F897044F8E02C85E5C1FC224B7EA46289AC9A67`；**只编译，未烧录**。
+- 正式报告 `reports/REPO01-migration-v1.md`（待验收，本地离线检查）；未推送 GitHub。
 
 ## [已验收] 2026-12-29 18:00–19:18 — NET-01 局域网架构升级最终验收（NET01-1.0.2）
 
@@ -182,5 +185,5 @@
 
 - **S01 摄像头与无线预览（已验收）**：`eye_wifi` 固件（OV2640、UXGA 1600×1200 JPEG、PSRAM 双帧缓冲、HTTP、纯 AP 热点）烧录到 ESP32-S3-EYE V2.2；手机浏览器 800×600 预览 30 秒 272 帧（约 9.07 帧/秒）；`/still` 1600×1200 原图正常。正式报告 `reports/S01-camera-v1.md`。
 - **S02 屏幕检测与九点校准（已验收）**：S02-A 带标记九点校准三位置 9/9、合计 27/27，平均误差 1.82 px；S02-B 电脑端 OpenCV 无标记屏幕检测 12 张实拍 12/12 检出、10/12 达 IoU ≥ 0.90，平均角点误差 25.75 px。正式报告 `reports/S02-calibration-v1.md`。
-- **S03 OCR 文字识别与目标定位（开发中，NET-01 后已恢复独立新实拍验收）**：RapidOCR 1.4.4 + ONNX Runtime 1.20.1（CPU）离线流水线、目标搜索、调试界面、验收工具与 84 项相关测试完成；独立新实拍验收未开始。因 NET-01 网络架构升级曾暂停；NET-01 已通过，现已恢复独立新实拍验收。
+- **S03 OCR 文字识别与目标定位（开发中，因 REPO-01 暂停独立新实拍验收）**：RapidOCR 1.4.4 + ONNX Runtime 1.20.1（CPU）离线流水线、目标搜索、调试界面、验收工具与相关自动化测试完成；独立新实拍验收未开始。因 NET-01 网络架构升级曾暂停；NET-01 通过后曾恢复，随后按 REPO-01 任务书再次暂停，REPO-01 发布确认前不恢复。
 - 硬件稳定性：累计观察到 3 次原因未定的意外重启（S01 期间 1 次、S02-A 前 1 次、约 01:45–01:47 1 次），无 panic/内存错误日志；记录见 `docs/S02B-hardware-stability.md`。
