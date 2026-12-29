@@ -5,7 +5,7 @@
 
 ## [待验收] 2026-12-29 — REPO-01 本地仓库迁移与 Git 标准化开发工作流
 
-**状态：本地迁移、受测代码提交、本机干净克隆 setup/demo/test/build-firmware 与固件干净构建验证全部完成；正式报告待验收；未推送 GitHub、未烧录、未操作 SD 卡、未切换 Wi-Fi。**
+**状态：本地迁移、受测代码提交、本机干净克隆与 GitHub 远端克隆两次 setup/demo/test/build-firmware 验证全部完成；工作分支已推送并创建 PR #1（未合并）；正式报告待验收；未烧录、未操作 SD 卡、未切换 Wi-Fi。**
 
 - 建立唯一 Git 工作区与迁移分支 `migration/reproducible-project`；原工程与旧报告克隆原位保留。
 - 迁入 `eye_wifi/`（NET01-1.0.2）、`host/`、`tools/`、`docs/`、历史正式报告、依赖锁定与公开合成 fixture；排除 `.venv`、`data/`、`logs/`、`backup/`、构建目录、模型二进制和私人实拍。
@@ -14,7 +14,9 @@
 - 受测代码提交：`531728525081cda8d62960a1e20384ccf9370393`（并修复 `test_s03_debug` 把一次性 OCR 预热计入超时导致的干净克隆偶发失败）。
 - 开发工作区与本机干净克隆（`D:\PhoneBot-Dev-Clean-2`）回归：全量 117 项中 115 通过、2 跳过、0 失败；2 项仅因不携带私人实拍样本而跳过；合成演示 6/6 符合预期。
 - 本机干净克隆验收：`setup.ps1` 132.5 秒成功（Python 3.11.7、OpenCV 5.1.0、NumPy 2.4.6、ONNX Runtime 1.20.1、RapidOCR 1.4.4）；`demo.ps1` 19.6 秒；`test.ps1` 连续两次通过；`build-firmware.ps1` 166.9 秒，1,101/1,101 步骤，0 警告、0 错误。固件产物 1,008,272 字节，SHA-256 `3A61872CF891B253F2790FEA1F897044F8E02C85E5C1FC224B7EA46289AC9A67`；**只编译，未烧录**。
-- 正式报告 `reports/REPO01-migration-v1.md`（待验收，本地离线检查）；未推送 GitHub。
+- GitHub 发布（获用户明确授权）：推送工作分支 `migration/reproducible-project`（未推 `main`、未强推、未改可见性），远端 SHA `961b156a88df9c559316eab9b5785479d9b6e093` 与本地一致；创建 PR #1（base `main`，未合并）。
+- GitHub 远端克隆复验（全新目录 `D:\PhoneBot-Remote-Verify-01`，直接从远端克隆）：`setup.ps1` 133.4 秒成功；`demo.ps1` 13.4 秒 6/6；`test.ps1` 两次 115 通过 / 2 跳过 / 0 失败；`build-firmware.ps1` 167.5 秒、0 警告 0 错误、`eye_wifi.bin` 1,008,272 字节（SHA-256 `C79A16E94C9766A984517C78E6609460287C198A3AB29A277A3EC69A77DD6530`；与上次构建大小相同、哈希不同，因二进制内嵌构建日期）；验证后工作树干净。
+- 正式报告 `reports/REPO01-migration-v1.md`（待验收）；PR 未合并、`main` 未变更。
 
 ## [已验收] 2026-12-29 18:00–19:18 — NET-01 局域网架构升级最终验收（NET01-1.0.2）
 

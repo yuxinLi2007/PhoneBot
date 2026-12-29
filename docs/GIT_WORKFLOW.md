@@ -35,7 +35,7 @@ git pull --ff-only
 | 分支 | 用途 | 说明 |
 | --- | --- | --- |
 | `main` | 稳定、可接手的版本 | 只接受经审查/测试的合并；**禁止直接在 `main` 上开发或提交** |
-| `migration/reproducible-project` | REPO-01 仓库迁移 | 本轮本地改造分支；本机干净克隆验证通过，尚未推送，等待上传授权后经 PR 合并 |
+| `migration/reproducible-project` | REPO-01 仓库迁移 | REPO-01 改造分支；已推送远端并创建 PR #1（未合并），本机与 GitHub 远端克隆复验通过，待用户验收后合并 |
 | `feat/<名称>` | 新功能 | 例如 S03：`feat/s03-ocr` |
 | `fix/<名称>` | 缺陷修复 | 例如 `fix/network-proxy-bypass` |
 | `test/<名称>` | 只补测试 | 例如 `test/s02b-negatives` |
