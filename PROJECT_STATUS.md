@@ -1,24 +1,24 @@
 # PhoneBot 项目状态
 
-> 最近更新：2026-12-29 20:35（Asia/Tokyo）
+> 最近更新：2026-12-29 20:38（Asia/Tokyo）
 > 当前版本文档：非机械 MVP 开发中（未发布版本号）
-> 当前阶段：REPO-01 产品级 GitHub 仓库改造与 Git 标准化工作流——**本地迁移、受测提交、本机干净克隆与固件干净构建验证均已完成；已获授权推送分支 `migration/reproducible-project` 并创建 PR #1（未合并），GitHub 远端克隆复验通过，待用户确认验收与合并**。已通过的 S01、S02、NET-01 全部保留，S03 暂停。
-> 当前结论：**S01 通过；S02 通过；NET-01 通过**。S02-A（带标记九点校准）三位置 9/9、合计 27/27 命中，平均 1.82 px；S02-B（无标记普通手机屏幕检测）12 张实拍全部检出、10/12 达到 IoU ≥ 0.90，平均角点误差 25.75 px；正式报告 `reports/S02-calibration-v1.md` 已生成并上传。**NET-01 通过验收**：STA 主 + AP 备用配网、NVS 配网、mDNS、`/status`、访问码、电脑端设备发现与禁止切 Wi-Fi 已落地；NET01-1.0.0 暴露 `/setup` 403 缺陷、1.0.1 暴露 STA 状态缓存缺陷，均由 1.0.2 修复并上板验证（117/117 自动化测试、接口与鉴权、31.5 分钟稳定性 64/64、POWERON 断电重启自动重连、系统代理绕过）；正式报告 `reports/NET01-network-v1.md` 已生成并同步。**S03 开发中，但因 REPO-01 插入而暂停实拍与新功能开发**：OCR 流水线、目标搜索、调试界面、验收工具与相关自动化测试已完成，独立新实拍验收尚未开始。 **REPO-01 已推送、待验收**：唯一 Git 工作区、迁移分支、可移植入口与长期工作流已建立；受测提交 `531728525081cda8d62960a1e20384ccf9370393` 完成本机干净克隆与 GitHub 远端克隆两次 setup/demo/test/build-firmware 验证；分支已推送并创建 PR #1（未合并），正式报告 `reports/REPO01-migration-v1.md` 为待验收。
+> 当前阶段：REPO-01 产品级 GitHub 仓库改造与 Git 标准化工作流——**已通过验收，PR #1 已合并，远端 `main` 已核验**（合并提交 `2db4015dca276993178e109fd0cbe9ce0ec326e5`）；S01、S02、NET-01 全部保留，下一步从 `main` 建立 `feat/s03-ocr` 恢复 S03 独立新实拍验收。
+> 当前结论：**S01 通过；S02 通过；NET-01 通过；REPO-01 通过**。S02-A（带标记九点校准）三位置 9/9、合计 27/27 命中，平均 1.82 px；S02-B（无标记普通手机屏幕检测）12 张实拍全部检出、10/12 达到 IoU ≥ 0.90，平均角点误差 25.75 px；正式报告 `reports/S02-calibration-v1.md` 已生成并上传。**NET-01 通过验收**：STA 主 + AP 备用配网、NVS 配网、mDNS、`/status`、访问码、电脑端设备发现与禁止切 Wi-Fi 已落地；NET01-1.0.0 暴露 `/setup` 403 缺陷、1.0.1 暴露 STA 状态缓存缺陷，均由 1.0.2 修复并上板验证（117/117 自动化测试、接口与鉴权、31.5 分钟稳定性 64/64、POWERON 断电重启自动重连、系统代理绕过）；正式报告 `reports/NET01-network-v1.md` 已生成并同步。**S03 开发中，尚未验收**：OCR 流水线、目标搜索、调试界面、验收工具与相关自动化测试已完成，独立新实拍验收尚未开始；REPO-01 已通过验收并合并，下一步从 `main` 建立 `feat/s03-ocr` 恢复。**REPO-01 已通过验收**：唯一 Git 工作区、迁移分支、可移植入口与长期工作流已建立；受测提交 `531728525081cda8d62960a1e20384ccf9370393` 完成本机干净克隆与 GitHub 远端克隆两次 setup/demo/test/build-firmware 验证；PR #1 已合并到 `main`（merge commit `2db4015dca276993178e109fd0cbe9ce0ec326e5`），远端 `main` 98 个已跟踪文件与本地逐 blob 一致，`main` 回归 117 项中 115 通过、2 跳过、0 失败；正式报告 `reports/REPO01-migration-v1.md` 已升级为“通过”。第二台实体电脑验证尚未发生。
 
 ## 1. 当前阶段完成情况
 
-### REPO-01 产品级 GitHub 仓库改造与 Git 标准化（2026-12-29，本地与 GitHub 远端克隆验证完成；分支已推送、PR #1 待合并验收）
+### REPO-01 产品级 GitHub 仓库改造与 Git 标准化（2026-12-29，已通过验收并合并 PR #1，main 已核验）
 
-- **目标与边界**：解决“本地开发工程”和“独立 GitHub 报告克隆”分离的问题；保留 S01、S02、NET-01 已验收成果与 S03 未验收代码；本地阶段只做迁移、提交、克隆验证与编译；随后按用户明确授权推送工作分支 `migration/reproducible-project` 并创建 PR #1（未合并、未推 `main`）。全程不烧录、不操作 SD 卡、不切 Wi-Fi、不拍照、不调用 `--send`。
-- **唯一工作区**：当前 Git 仓库根目录（`git rev-parse --show-toplevel`），分支 `migration/reproducible-project`，基线为远端 `main` 的 `80a25de`（只含历史正式报告）；原工程目录与旧报告克隆 `phonebot-github` 原位保留、不再写入。
+- **目标与边界**：解决“本地开发工程”和“独立 GitHub 报告克隆”分离的问题；保留 S01、S02、NET-01 已验收成果与 S03 未验收代码；本地阶段只做迁移、提交、克隆验证与编译；随后按用户明确授权推送工作分支 `migration/reproducible-project` 并创建 PR #1；验收后用户明确同意合并，已以普通 merge 合并进 `main`（未强推、未改写共享历史）。全程不烧录、不操作 SD 卡、不切 Wi-Fi、不拍照、不调用 `--send`。
+- **唯一工作区**：当前 Git 仓库根目录（`git rev-parse --show-toplevel`），稳定分支 `main`（已合并 PR #1，merge commit `2db4015dca276993178e109fd0cbe9ce0ec326e5`）；REPO-01 迁移分支从远端 `main` 基线 `80a25de` 建立后已合并。原工程目录与旧报告克隆 `phonebot-github` 原位保留、不再写入。
 - **迁移内容**：`eye_wifi/`（NET01-1.0.2 源码、网页、`target.png`、CMake、`sdkconfig`、`dependencies.lock` 等）、`host/`（network、vision、ocr、ui、tools、tests 与公开合成 fixture）、`tools/`（setup/demo/test/build-firmware/init-idf/报告离线检查等入口）、`docs/`、`reports/` 历史正式报告、根目录依赖与协作规则。
 - **可移植改造**：去掉测试/工具/界面中的旧机器绝对路径硬编码；合成测试缓存写到 `.cache/s02b/synthetic`；依赖真实实拍样本的 2 项测试改为一律可跳过；新增 `host/tools/screen_demo.py`；`tools/phonebot_report.py` 支持 `REPO01`–`REPO99` 并停用 `--send`。
 - **长期规则**：`AGENTS.md` 与 `docs/GIT_WORKFLOW.md` 写入分支、逐路径暂存、受测代码先提交、报告单独提交、版本追溯、敏感扫描、授权后推送/核验/PR 和跨电脑交接流程；`docs/HANDOFF.md`、`docs/MODELS.md`、重写的 `README.md`（含产品首页与无板演示）已建立。
 - **受测代码提交**：`531728525081cda8d62960a1e20384ccf9370393`（修复 `test_s03_debug` 冷启动偶发超时后）。开发工作区与干净克隆的全量自动化测试均为 **117 项中 115 通过、2 跳过、0 失败**；2 项仅因缺少本机私人实拍样本而跳过。
 - **本机干净克隆验收（`D:\PhoneBot-Dev-Clean-2`）**：从本地迁移分支 `git clone --no-local`，HEAD 与受测提交一致，初始无 `.venv`、私人数据、日志、缓存或构建目录。`setup.ps1` 132.5 秒成功（Python 3.11.7 / OpenCV 5.1.0 / NumPy 2.4.6 / ONNX Runtime 1.20.1 / RapidOCR 1.4.4）；`demo.ps1` 19.6 秒，6/6 合成样例符合预期；`test.ps1` 连续两次均为 115 通过、2 跳过、0 失败。
 - **固件干净构建（只编译，未烧录）**：`build-firmware.ps1` 166.9 秒成功，ESP-IDF `v5.4.3-dirty`、目标 `esp32s3`，1,101/1,101 构建步骤完成，0 警告、0 错误；产物 `eye_wifi.bin` 1,008,272 字节，SHA-256 `3A61872CF891B253F2790FEA1F897044F8E02C85E5C1FC224B7EA46289AC9A67`。未连接或烧录开发板。
-- **GitHub 发布与远端克隆复验（2026-12-29）**：获用户明确授权后推送 `migration/reproducible-project`（未推 `main`、未强推、未改仓库可见性），`git ls-remote` 核验远端 SHA `961b156a88df9c559316eab9b5785479d9b6e093` 与本地一致；创建 PR #1（base `main`，状态 OPEN、未合并）。在全新隔离目录 `D:\PhoneBot-Remote-Verify-01` 直接从 GitHub 克隆该分支后复验：`setup.ps1` 133.4 秒成功；`demo.ps1` 13.4 秒、6/6 符合预期；`test.ps1` 两次均为 117 项中 115 通过 / 2 跳过 / 0 失败；`build-firmware.ps1` 167.5 秒、0 警告 0 错误（`eye_wifi.bin` 1,008,272 字节，仅编译未烧录）；验证后工作树干净；源码不引用旧目录 `D:\phonebot`。
-- **尚待完成**：用户确认验收并授权合并 PR #1；合并后核验 `main` 分支，才可把 REPO-01 报告由“待验收”升级为“通过”。
+- **GitHub 发布、合并与远端克隆复验（2026-12-29）**：获用户明确授权后推送 `migration/reproducible-project`（未推 `main`、未强推、未改仓库可见性），`git ls-remote` 核验远端 SHA `961b156a88df9c559316eab9b5785479d9b6e093` 与本地一致；创建 PR #1（base `main`）。在全新隔离目录 `D:\PhoneBot-Remote-Verify-01` 直接从 GitHub 克隆该分支后复验：`setup.ps1` 133.4 秒成功；`demo.ps1` 13.4 秒、6/6 符合预期；`test.ps1` 两次均为 117 项中 115 通过 / 2 跳过 / 0 失败；`build-firmware.ps1` 167.5 秒、0 警告 0 错误（`eye_wifi.bin` 1,008,272 字节，仅编译未烧录）；验证后工作树干净；源码不引用旧目录 `D:\phonebot`。用户确认验收并同意合并后，PR #1 以普通 merge 合并（2026-12-29T11:35:13Z，merge commit `2db4015dca276993178e109fd0cbe9ce0ec326e5`，状态 MERGED）；远端 `main` 与本地均为 98 个已跟踪文件、逐 blob 比对 0 差异；远端克隆切到 `main` 复跑 `tools\test.ps1` 为 117 项中 115 通过、2 跳过、0 失败，工作树干净。
+- **后续动作**：REPO-01 已完成并通过验收；下一步从 `main` 建立 `feat/s03-ocr` 恢复 S03 独立新实拍验收（S03 验收前不进入 S04）。第二台实体电脑验证尚未发生，作为已记录的换机风险保留。
 
 ### NET-01 开发板局域网通信架构升级（2026-12-29，已完成并通过验收）
 
@@ -216,7 +216,8 @@
 
 ## 7. 报告与 GitHub 状态
 
-- **REPO-01（2026-12-29）**：源码、测试、文档与报告统一在本地迁移分支管理；受测代码提交 `5317285` 已完成本机干净克隆与固件干净构建验证，正式报告 `reports/REPO01-migration-v1.md` 按“待验收”状态起草并离线检查。本轮不推送 GitHub、不调用旧 `--send`、不烧录开发板。
+- **REPO-01（2026-12-29）**：已通过验收；受测代码提交 `5317285` 已完成本机与 GitHub 远端克隆验证、测试与固件干净构建；PR #1 已以普通 merge 合并到 `main`（merge commit `2db4015dca276993178e109fd0cbe9ce0ec326e5`）；远端 `main` 98 个已跟踪文件与本地逐 blob 一致，`main` 回归 117 项中 115 通过、2 跳过、0 失败。正式报告 `reports/REPO01-migration-v1.md` 已升级为“通过”。
+- REPO-01 正式报告链接：`https://github.com/yuxinLi2007/PhoneBot/blob/main/reports/REPO01-migration-v1.md`（合并后状态为“通过”；第二台实体电脑验证尚未发生）。
 - 正式报告：`reports\S01-camera-v1.md`，状态 `**状态：通过**`，大小 9,247 字节。
 - 本地 SHA-256：`709EDF04A238BC9AE45774B086A91504FE0844403F84CBD6CD2BD828A6F72B30`。
 - 已通过 `tools/phonebot_report.py` 离线检查与人工脱敏复核，并上传至私有仓库 `yuxinLi2007/PhoneBot`。
@@ -240,18 +241,18 @@
 
 ## 8. 当前问题与下一步
 
-1. S01、S02、NET-01 均已通过，不需要用户补做验收操作。**当前优先 REPO-01 的 PR #1 验收与合并**（工作分支已推送、GitHub 远端克隆复验通过）；PR 合并并核验 `main` 前暂停 S03 实拍与新功能开发，不进入 S04。
+1. S01、S02、NET-01、REPO-01 均已通过，不需要用户补做 REPO-01 验收操作。下一步从 `main` 建立 `feat/s03-ocr`，恢复 S03 独立新实拍验收；S03 验收前不进入 S04。
 2. 已记录的长期限制：旧版纯 AP 固件每次重启更换热点凭据、单客户端限制（NET-01 起备用热点凭据固定存 NVS、平时不再启用热点；当前 NET01-1.0.2 已通过验收）。
 3. 历史累计 3 次原因未定意外重启（S01 期间 1 次；S02-A 实测前 1 次；约 01:45–01:47 1 次），串口均无 panic 或内存错误，原因未定，继续按 `docs/S02B-hardware-stability.md` 清单收集证据，不做归因。NET-01 已加复位原因记录；本轮 32 分钟稳定性采样无重启，用户断电重启为预期测试（`POWERON`，不计为意外重启）；1.0.2 烧录/串口操作中出现的 `USB` 复位为测试操作引起，同样不计入意外重启。
 4. S02-B 遗留：B05、B08 两张在 IoU ≥ 0.90 下不合格；暗屏弱梯度；Canny 候选评分偏好；“外框 vs 显示区”GT 口径差异；仅一部手机/一种光照；仅离线评测，未接实时循环与浏览器端；无机械点击精度数据。
 5. **NET-01 已完成（2026-12-29）**：1.0.2 已烧录并通过全部验收（接口与鉴权、mDNS、31.5 分钟稳定性 64/64、断电重启自动重连、117/117 测试、无凭据泄露）；正式报告 `reports/NET01-network-v1.md` 已上传核验。
-6. REPO-01 的 PR #1 合并并确认通过后再恢复 **S03 独立新实拍验收**（需要用户配合，按六步指导法逐步说明）：① 手机与电脑连同一家庭 Wi‑Fi，电脑启动 `host.tools.s03_accept_page serve --port 8765`，手机浏览器依次打开浅色 / 深色 / 小字体三页；② 按 `docs/NETWORK.md` 用 `python -m host.network.device` 找到开发板局域网地址并设好 `PHONEBOT_TOKEN`（**不再切电脑 Wi‑Fi**）；③ 运行 `host.tools.s03_capture` 拍 A01–A11 共 11 张 1600×1200 原图；④ 运行 `host.ui.s03_region_label` 人工框出可点击区域并勾选“人工确认”；⑤ 运行 `host.tools.s03_eval` 生成新评测目录；⑥ 达到验收标准且用户确认后，写 `reports/S03-ocr-v1.md` 并上传核验。
+6. 从合入后的 `main` 建立 `feat/s03-ocr` 恢复 **S03 独立新实拍验收**（需要用户配合，按六步指导法逐步说明）：① 手机与电脑连同一家庭 Wi‑Fi，电脑启动 `host.tools.s03_accept_page serve --port 8765`，手机浏览器依次打开浅色 / 深色 / 小字体三页；② 按 `docs/NETWORK.md` 用 `python -m host.network.device` 找到开发板局域网地址并设好 `PHONEBOT_TOKEN`（**不再切电脑 Wi‑Fi**）；③ 运行 `host.tools.s03_capture` 拍 A01–A11 共 11 张 1600×1200 原图；④ 运行 `host.ui.s03_region_label` 人工框出可点击区域并勾选“人工确认”；⑤ 运行 `host.tools.s03_eval` 生成新评测目录；⑥ 达到验收标准且用户确认后，写 `reports/S03-ocr-v1.md` 并上传核验。
 7. S03 尚未验证的风险点：`host/ocr/camera_client.py` 的局域网访问码 + 系统代理绕过路径已在 NET-01 中用真实开发板冒烟（`/capture` 800×600、`/still` 1600×1200），但完整 S03 流水线尚未连接真实开发板端到端跑通；`s03_debug` / `s03_region_label` 网页只做过 HTTP 接口与工作流自动化测试，未由真人在浏览器里逐步点过；`target_search.py` 的“可点击区域”推断对真实测试页的命中率待实测；天然低置信度实拍能否复现 `low_confidence_rejected` 未知（若不复现如实记录，另用受控验证）。
 8. 若后续阶段需要修改固件并重新烧录，必须在烧录前说明现有固件、目标固件、端口和命令，并取得用户明确确认；未经确认不烧录。电脑端任何脚本都不得自动切换电脑 Wi‑Fi（有测试守护）。
 
 ## 9. 预计剩余时间
 
-- REPO-01 仓库改造与 Git 工作流：本地迁移、回归、本机与 GitHub 远端克隆验证、工作分支推送与 PR #1 创建均已完成；剩余 0 小时，等待用户验收并授权合并 PR。
+- REPO-01 仓库改造与 Git 工作流：已完成并通过验收，PR #1 已合并、`main` 已核验；剩余 0 小时。
 - NET-01 开发板局域网通信架构升级：已完成并通过验收，剩余 0 小时。
 - S01：已完成，剩余 0 小时。
 - S02（S02-A + S02-B）：已完成并通过，剩余 0 小时。

@@ -9,13 +9,13 @@
 
 再检查本地真实文件、Git 状态（`git status`、当前分支、上游、最新提交）和硬件状态。**不得凭记忆或旧对话下结论。**
 
-## 0. 当前状态（2026-12-29，REPO-01 已推送工作分支并创建 PR #1，待合并验收）
+## 0. 当前状态（2026-12-29，REPO-01 已通过验收并合并 PR #1，main 已核验；下一步恢复 S03）
 
 - **本仓库是 PhoneBot 唯一开发工作区。** 早期原工程目录只作为历史保留，不再在其中开发；
   旧报告克隆 `phonebot-github` 也不再使用。
-- 已通过验收：**S01**、**S02**（S02-A 带标记九点校准 + S02-B 无标记普通屏幕检测）、**NET-01**（板端 `NET01-1.0.2`）。
+- 已通过验收：**S01**、**S02**（S02-A 带标记九点校准 + S02-B 无标记普通屏幕检测）、**NET-01**（板端 `NET01-1.0.2`）、**REPO-01**（PR #1 已合并，`main` 已核验）。
 - 开发中、**尚未验收**：**S03**（中文 OCR 与目标定位）。未开始：**S04**、**S05**。
-- 当前任务：**REPO-01** 仓库改造（分支 `migration/reproducible-project`）。受测代码提交 `531728525081cda8d62960a1e20384ccf9370393` 已完成本机干净克隆与 GitHub 远端克隆两次 setup/demo/test/build-firmware 验证；分支 `migration/reproducible-project` 已推送远端并创建 PR #1（**未合并**），正式报告为待验收，等待用户确认验收并授权合并。**禁止直接推 `main`、禁止自动合并 PR**；REPO-01 合并并核验 `main` 前不恢复 S03、不进入 S04。
+- 当前任务：**REPO-01 已通过验收并完成合并**（PR #1，merge commit `2db4015dca276993178e109fd0cbe9ce0ec326e5`）。受测代码提交 `531728525081cda8d62960a1e20384ccf9370393` 已完成本机干净克隆与 GitHub 远端克隆两次 setup/demo/test/build-firmware 验证；远端 `main` 的 98 个已跟踪文件与本地逐 blob 一致，`main` 回归 117 项中 115 通过、2 跳过、0 失败；正式报告已升级为“通过”。**禁止直接推 `main`、禁止自动合并 PR**；下一步从 `main` 建立 `feat/s03-ocr` 恢复 S03 独立新实拍验收，S03 验收前不进入 S04。第二台实体电脑验证尚未发生。
 - 固件版本以 `eye_wifi` 源码里的版本号与 `PROJECT_STATUS.md` 为准（当前 `NET01-1.0.2`）。未经用户明确确认，**不得烧录**。
 
 ## 1. 协作方式
@@ -165,7 +165,7 @@
 
 - 开工先 `git status`、`git branch -vv`、`git log -1`，能联网时 `git fetch`；只在工作区干净且可快进时更新主分支。
 - `main` 保持可接手稳定版本；**不直接在 `main` 上开发**。功能/修复/文档用独立分支：`feat/…`、`fix/…`、`docs/…`、`test/…`、`chore/…`、`migration/…`。
-- 当前迁移分支 `migration/reproducible-project`；S03 建议分支 `feat/s03-ocr`。
+- 当前稳定基线为 `main`（已包含 REPO-01 合并提交）；恢复 S03 时从 `main` 建立 `feat/s03-ocr`。
 - 提交格式 `type(scope): 中文摘要`，类型 `feat | fix | test | docs | build | refactor | chore`。
 - **逐路径 `git add -- <路径>`，禁止 `git add .` 和 `git add -A`。** 提交前看 `git diff --cached --stat`、`git diff --cached --check` 和完整暂存差异。
 - 一次提交只做一件能说明白的事；不混入无关文件；不改写共享历史；不强推。
