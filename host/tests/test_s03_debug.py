@@ -20,6 +20,7 @@ from pathlib import Path
 import numpy as np
 
 from host.ocr.camera_client import CameraCapture, CameraClient, CameraState
+from host.ocr.ocr_engine import warmup_inference
 from host.ocr.pipeline import PipelineConfig
 from host.ocr.target_search import MatchConfig
 from host.ui import s03_debug
@@ -174,13 +175,19 @@ class DebugConsoleWorkflowTests(unittest.TestCase):
     def test_preview_fetch_does_not_autorun_ocr(self):
         img = np.full((600, 800, 3), 128, dtype=np.uint8)
         fake = _FakeCamera(img)
-        state = DebugState(PipelineConfig(), MatchConfig(), fake, "http://127.0.0.1:9")
+        cfg = PipelineConfig()
+        # 调试台后台线程启动时会先做一次性的 OCR 模型预热（加载 3 个 ONNX 模型 + 一次丢弃的推理）。
+        # 干净克隆 / 冷启动时首次加载明显更慢：曾出现预览任务排队 20 秒仍未开始而误报失败。
+        # 这里先在测试线程完成预热（引擎进程内缓存，后台线程随后直接复用），
+        # 让本用例只验证“取预览图不自动跑 OCR”，不把模型加载耗时算进等待时间。
+        warmup_inference(cfg.ocr)
+        state = DebugState(cfg, MatchConfig(), fake, "http://127.0.0.1:9")
         server, port, th = _start(state)
         base = f"http://127.0.0.1:{port}"
         try:
             _, r = _http_json(base + "/api/camera?endpoint=preview", "POST", b"")
             self.assertTrue(r["accepted"])
-            deadline = time.time() + 20
+            deadline = time.time() + 60
             snap = None
             while time.time() < deadline:
                 _, snap = _http_json(base + "/api/state")
