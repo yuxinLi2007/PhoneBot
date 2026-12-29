@@ -1,0 +1,28 @@
+# PhoneBot 电脑端固定依赖（原开发环境实测组合：Windows 11 + Python 3.11.7）。
+# 安装： powershell -ExecutionPolicy Bypass -File .\tools\setup.ps1
+# 或：   python -m pip install -r requirements.txt
+#
+# 说明：
+# - 版本号来自 S01/S02/NET-01/S03 开发时实际使用的虚拟环境（pip freeze）。
+# - onnxruntime 锁版本（见 docs/DECISIONS.md D-017）；RapidOCR 模型随 wheel 分发，见 docs/MODELS.md。
+# - RapidOCR 的运行依赖（PyYAML / shapely / pyclipper / opencv-python 等）一并显式锁定，避免解析漂移。
+
+numpy==2.4.6
+opencv-python==5.1.0.95
+pillow==13.0.0
+PyYAML==6.0.5
+shapely==2.2.0
+pyclipper==1.4.0
+onnxruntime==1.20.1
+rapidocr-onnxruntime==1.4.4
+protobuf==7.37.1
+flatbuffers==26.12.11
+sympy==1.14.0
+mpmath==1.3.0
+tqdm==4.70.2
+colorama==0.4.6
+coloredlogs==15.0.1
+humanfriendly==10.1
+packaging==26.4
+six==1.17.0
+pyreadline3==5.0.5

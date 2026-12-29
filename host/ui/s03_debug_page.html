@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PhoneBot S03 调试台 · OCR 文字识别与目标定位</title>
+<style>
+:root { --bg:#eef2f6; --card:#ffffff; --line:#d9e1ea; --text:#16222e; --muted:#647688; --ok:#157347; --warn:#9a6700; --bad:#b42318; --blue:#1558b0; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font: 14px/1.55 "Microsoft YaHei", "Segoe UI", "PingFang SC", sans-serif; }
+header { position:sticky; top:0; z-index:20; background:#0f2438; color:#eaf2fb; padding:9px 18px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+header h1 { font-size:17px; margin:0; font-weight:600; }
+header .sub { font-size:12px; color:#9fc0de; margin-left:6px; font-weight:400; }
+.pill { display:inline-block; padding:2px 10px; border-radius:999px; font-size:12px; background:#dde6ef; color:#16222e; white-space:nowrap; }
+.pill.busy { background:#ffe58a; color:#5c4700; }
+.pill.ok { background:#c9f0d5; color:#0d5227; }
+.pill.bad { background:#ffd4d0; color:#7a1a12; }
+.toolbar { position:sticky; top:42px; z-index:19; display:flex; flex-wrap:wrap; gap:8px; padding:9px 18px; background:#fff; border-bottom:1px solid var(--line); align-items:center; }
+button.btn { border:1px solid #b9c7d6; background:#f8fafc; color:#16222e; border-radius:8px; padding:7px 12px; font-size:13px; cursor:pointer; font-family:inherit; }
+button.btn:hover:not(:disabled) { background:#e8f0f9; border-color:#8fb0d0; }
+button.btn.primary { background:#1558b0; border-color:#1558b0; color:#fff; }
+button.btn.primary:hover:not(:disabled) { background:#0f4487; }
+button.btn.danger { color:#8a1c1c; border-color:#e2b3ad; }
+button.btn:disabled { opacity:.45; cursor:not-allowed; }
+button.btn.on { background:#d9ecff; border-color:#6aa5e6; }
+.grid { display:grid; grid-template-columns: 1.15fr 1fr 1fr; gap:14px; padding:14px 18px 44px; align-items:start; }
+@media (max-width: 1350px) { .grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+.card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 12px 12px; margin-bottom:14px; box-shadow:0 1px 2px rgba(15,36,56,.06); }
+.card h2 { font-size:14.5px; margin:0 0 8px; font-weight:600; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.card h2 .hint { font-size:12px; color:var(--muted); font-weight:400; }
+.imgbox { position:relative; background:#0c1218; border-radius:8px; overflow:hidden; min-height:110px; }
+.imgbox img { display:none; width:100%; height:auto; }
+.imgbox .empty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#8aa0b5; font-size:13px; text-align:center; padding:10px; }
+.imgbox.edge img { max-height:260px; object-fit:contain; background:#0c1218; }
+.legend { display:flex; flex-wrap:wrap; gap:10px; font-size:12px; color:var(--muted); margin:2px 0 8px; }
+.legend i { display:inline-block; width:11px; height:11px; border-radius:3px; vertical-align:-1px; margin-right:3px; }
+.cap { font-size:12px; color:var(--muted); margin-top:5px; word-break:break-all; }
+.kv { display:grid; grid-template-columns: 122px 1fr; gap:3px 10px; font-size:13px; }
+.kv .k { color:var(--muted); }
+.kv .v { font-family: Consolas, "Courier New", monospace; word-break:break-all; }
+.statusline { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+.big { font-size:16px; font-weight:600; }
+.muted { color:var(--muted); }
+.small { font-size:12px; }
+.searchrow { display:flex; gap:8px; }
+.searchrow input { flex:1; min-width:80px; padding:8px 10px; border:1px solid #b9c7d6; border-radius:8px; font-size:15px; font-family:inherit; }
+.searchrow input:focus { outline:2px solid #8fb9ea; border-color:#1558b0; }
+.chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.chips button { border:1px solid #c8d5e2; background:#f4f8fc; border-radius:999px; padding:3px 11px; font-size:12.5px; cursor:pointer; font-family:inherit; }
+.chips button:hover { background:#dcebfa; }
+.ocrlist { max-height:430px; overflow:auto; }
+.line { display:grid; grid-template-columns: 32px 1fr 46px; gap:6px; align-items:start; padding:4px 6px; border-radius:6px; cursor:pointer; }
+.line:hover { background:#e9f2fb; }
+.line .idx { color:var(--muted); font-size:12px; font-family:Consolas, monospace; padding-top:1px; }
+.line .txt { font-size:14px; word-break:break-all; }
+.line .txt small { display:block; color:var(--muted); font-size:11px; font-family:Consolas, monospace; }
+.line .score { text-align:right; font-family:Consolas, monospace; font-size:12px; }
+.line.low .score { color:var(--warn); font-weight:600; }
+.line.low .txt b { color:var(--warn); }
+table.perf { width:100%; border-collapse:collapse; font-size:13px; }
+table.perf td { padding:2px 0; vertical-align:top; }
+table.perf td:first-child { color:var(--muted); width:118px; }
+table.perf td:last-child { font-family:Consolas, monospace; }
+.log { height:230px; overflow:auto; background:#0d1722; color:#cfe3f5; font: 12px/1.55 Consolas, monospace; padding:8px 10px; border-radius:8px; white-space:pre-wrap; word-break:break-all; }
+.log .warn { color:#ffd479; }
+.log .err { color:#ff9b8f; }
+.log .info { color:#9fc0de; }
+.cands { margin-top:8px; border-top:1px dashed var(--line); padding-top:6px; }
+.cand { padding:4px 6px; border-radius:6px; font-size:12.5px; display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; }
+.cand.sel { background:#e7f6ec; }
+.cand.other { background:#fff6d9; }
+.cand .ci { color:var(--muted); font-family:Consolas, monospace; }
+.cand .cs { font-family:Consolas, monospace; color:var(--muted); }
+#toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:#0f2438; color:#fff; padding:9px 18px; border-radius:9px; opacity:0; transition:opacity .25s; pointer-events:none; z-index:99; max-width:86vw; font-size:13.5px; box-shadow:0 4px 16px rgba(0,0,0,.25); }
+#toast.show { opacity:.96; }
+.note { font-size:12px; color:var(--muted); margin-top:6px; }
+.badge { display:inline-block; padding:1px 9px; border-radius:6px; font-size:12.5px; font-weight:600; }
+.badge.ok { background:#d5f2df; color:#0d5227; }
+.badge.warn { background:#fff0c2; color:#6d5100; }
+.badge.bad { background:#ffd9d5; color:#8a1c1c; }
+</style>
+</head>
+<body>
+<header>
+  <h1>PhoneBot S03 调试台<span class="sub">OCR 文字识别与目标定位 · 只在本机 127.0.0.1 运行</span></h1>
+  <span id="pillJob" class="pill">空闲</span>
+  <span id="pillCam" class="pill">摄像头：未检查</span>
+  <span id="pillConn" class="pill">本地服务：连接中…</span>
+</header>
+
+<div class="toolbar">
+  <button class="btn" id="btnPick">📂 选择本地图片</button>
+  <input type="file" id="fileInput" accept="image/jpeg,image/png,image/bmp,image/*" style="display:none">
+  <button class="btn primary" id="btnCamStill">📷 获取摄像头图片（高清原图 /still）</button>
+  <button class="btn" id="btnCamPreview" title="800×600 预览，只用于看画面；文字太小，OCR 请用高清原图">👁 获取预览（/capture）</button>
+  <button class="btn" id="btnOcr">▶ 开始识别</button>
+  <button class="btn on" id="btnBoxes">☑ 显示识别框</button>
+  <button class="btn" id="btnClear">🧹 清除目标</button>
+  <button class="btn" id="btnSave">💾 保存调试结果</button>
+  <button class="btn danger" id="btnStop">⏹ 停止任务</button>
+</div>
+
+<div class="grid">
+  <!-- 左列：画面 -->
+  <div>
+    <div class="card">
+      <h2>① 原始摄像头画面 <span class="hint">（叠加：屏幕边界 / 文字框 / 目标准星）</span></h2>
+      <div class="legend">
+        <span><i style="background:#3cdc3c"></i>绿色：识别成功的文字框</span>
+        <span><i style="background:#f0d228"></i>黄色：低置信度文字 / 同名候选</span>
+        <span><i style="background:#2878e6"></i>蓝色：手机屏幕边界与中心</span>
+        <span><i style="background:#e02828"></i>红色：最终建议点击准星</span>
+        <span><i style="background:#2cd6e6"></i>青色：估计的可点击区域</span>
+      </div>
+      <div class="imgbox" id="boxRaw"><img id="imgRaw" alt="原始摄像头画面"><div class="empty" id="emptyRaw">还没有图片。请点上方【选择本地图片】或【获取摄像头图片】。</div></div>
+      <div class="cap" id="capRaw"></div>
+    </div>
+    <div class="card">
+      <h2>② 透视矫正后的手机屏幕 <span class="hint">（已按 eye_wifi 镜头左右镜像翻转为可读方向）</span></h2>
+      <div class="imgbox" id="boxReadable"><img id="imgReadable" alt="矫正后的手机屏幕"><div class="empty" id="emptyReadable">识别后在这里显示矫正、裁剪好的手机屏幕。</div></div>
+    </div>
+    <div class="card">
+      <h2>③ 边缘检测结果 <span class="hint">（屏幕检测阶段使用的边缘图）</span></h2>
+      <div class="imgbox edge" id="boxEdge"><img id="imgEdge" alt="边缘检测"><div class="empty" id="emptyEdge">识别后显示。</div></div>
+    </div>
+  </div>
+
+  <!-- 中列：搜索 + 结果 + 性能 -->
+  <div>
+    <div class="card">
+      <h2>④ 目标搜索 <span class="hint">输入手机上想找的界面文字</span></h2>
+      <div class="searchrow">
+        <input id="query" type="text" placeholder="例如：蓝牙" autocomplete="off" maxlength="30">
+        <button class="btn primary" id="btnSearch">🔍 搜索目标</button>
+      </div>
+      <div class="chips" id="chips">
+        <button data-q="蓝牙">蓝牙</button><button data-q="电池">电池</button><button data-q="无线局域网">无线局域网</button><button data-q="个人热点">个人热点</button><button data-q="设置">设置</button><button data-q="通讯录">通讯录</button>
+      </div>
+      <div class="note">也可以直接点右边 OCR 列表里的某一行，把它的文字填进搜索框。</div>
+    </div>
+
+    <div class="card">
+      <h2>⑤ 目标定位结果</h2>
+      <div id="targetBox"><div class="muted">还没有搜索。先【开始识别】，再输入目标文字并【搜索目标】。</div></div>
+    </div>
+
+    <div class="card">
+      <h2>⑥ 性能统计</h2>
+      <div id="perfBox"><div class="muted">识别后显示各项耗时。</div></div>
+    </div>
+  </div>
+
+  <!-- 右列：OCR 列表 + 日志 -->
+  <div>
+    <div class="card">
+      <h2>⑦ OCR 识别结果 <span class="hint" id="ocrCount"></span></h2>
+      <div class="ocrlist" id="ocrList"><div class="muted">识别后显示每一行文字、置信度和坐标。</div></div>
+    </div>
+    <div class="card">
+      <h2>运行日志</h2>
+      <div class="log" id="logBox"></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+  const $ = function (id) { return document.getElementById(id); };
+  const S = { imagesVersion: -1, images: null, showBoxes: true, busy: false, logLen: -1, hasImage: false, hasResult: false, polling: false, lastQueryError: "" };
+
+  const TARGET_STATUS = {
+    ok: ["已定位：可点击区域已估计", "ok"],
+    needs_choice: ["找到多个同名候选，未自动选择（不输出点击坐标）", "warn"],
+    pending_confirmation: ["已识别到文字，但可点击区域待人工确认（不输出点击坐标）", "warn"],
+    low_confidence_rejected: ["识别置信度不足，已拒绝输出点击坐标", "warn"],
+    not_found: ["未找到目标", "bad"],
+    invalid_query: ["没有输入要查找的文字", "bad"],
+    no_ocr: ["还没有 OCR 结果，请先识别", "bad"]
+  };
+  const TYPE_CN = {
+    list_row_estimate: "列表整行（估计：整行可点）",
+    button_row_estimate: "按钮行（估计：整行可点）",
+    app_icon_estimate: "桌面图标（估计：图标 + 名称）",
+    heading: "页面标题（通常不可点）",
+    ocr_text_center: "仅文字中心（是否可点需人工确认）"
+  };
+  const MATCH_CN = { exact: "完全匹配", contains: "包含匹配", fuzzy: "模糊匹配" };
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function fmt(v, n) { if (v === null || v === undefined || isNaN(v)) return "—"; return Number(v).toFixed(n === undefined ? 2 : n); }
+  function pt(p, n) { if (!p || p.length < 2) return "—"; return "(" + fmt(p[0], n) + ", " + fmt(p[1], n) + ")"; }
+
+  let toastTimer = null;
+  function toast(msg, ms) {
+    const t = $("toast"); t.textContent = msg; t.classList.add("show");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove("show"); }, ms || 4200);
+  }
+
+  async function api(path, opts) {
+    const r = await fetch(path, opts || {});
+    const text = await r.text();
+    let j; try { j = JSON.parse(text); } catch (e) { throw new Error("HTTP " + r.status + "：" + text.slice(0, 160)); }
+    if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
+    return j;
+  }
+
+  function setImg(imgId, emptyId, src) {
+    const img = $(imgId), empty = $(emptyId);
+    if (!src) { img.style.display = "none"; empty.style.display = "flex"; return; }
+    if (img.getAttribute("src") !== src) img.setAttribute("src", src);
+    img.style.display = "block"; empty.style.display = "none";
+  }
+
+  function applyImages() {
+    const im = S.images;
+    if (!im) return;
+    const raw = S.showBoxes ? (im.raw_overlay || im.raw) : im.raw;
+    const rd = S.showBoxes ? (im.readable_overlay || im.readable) : im.readable;
+    setImg("imgRaw", "emptyRaw", raw);
+    setImg("imgReadable", "emptyReadable", rd);
+    setImg("imgEdge", "emptyEdge", im.edge);
+  }
+
+  function renderHeader(j) {
+    const job = j.job;
+    const pj = $("pillJob");
+    if (!job) { pj.textContent = "空闲"; pj.className = "pill"; }
+    else if (job.status === "queued" || job.status === "running") { pj.textContent = (job.status === "queued" ? "排队中…" : (job.message || "处理中…")); pj.className = "pill busy"; }
+    else if (job.status === "done") { pj.textContent = job.message || "完成"; pj.className = "pill ok"; }
+    else if (job.status === "failed") { pj.textContent = "失败：" + (job.error || job.message || ""); pj.className = "pill bad"; }
+    else { pj.textContent = job.message || "已停止"; pj.className = "pill"; }
+
+    const cs = j.camera_state || {};
+    const pc = $("pillCam");
+    if (!cs.total_requests) { pc.textContent = "摄像头：尚未取图"; pc.className = "pill"; }
+    else if (!cs.last_error) { pc.textContent = "摄像头：取图正常（成功 " + cs.successes + " 次）"; pc.className = "pill ok"; }
+    else { pc.textContent = "摄像头：上次取图失败（" + cs.last_error.split(":")[0] + "）"; pc.className = "pill bad"; }
+  }
+
+  function renderCap(j) {
+    const m = j.image, cap = $("capRaw");
+    if (!m) { cap.textContent = ""; return; }
+    let s = m.name + " · " + m.width + "×" + m.height + " · 来源：" + m.source;
+    if (m.fetch_ms !== undefined && m.fetch_ms !== null) s += " · 取图 " + fmt(m.fetch_ms, 1) + " ms";
+    if (m.bytes) s += " · " + fmt(m.bytes / 1024, 0) + " KB";
+    if (m.warning) s += " · ⚠ " + m.warning;
+    cap.textContent = s;
+  }
+
+  function renderOcr(j) {
+    const r = j.result, box = $("ocrList"), cnt = $("ocrCount");
+    if (!r) { box.innerHTML = '<div class="muted">识别后显示每一行文字、置信度和坐标。</div>'; cnt.textContent = ""; return; }
+    if (!r.ok && (!r.lines || !r.lines.length)) {
+      box.innerHTML = '<div class="muted">没有可用文字：' + esc(r.reason_text || r.reason_code) + '</div>';
+      cnt.textContent = "0 行";
+      return;
+    }
+    const lines = r.lines || [];
+    cnt.textContent = lines.length + " 行" + (r.rotation_deg ? " · 旋转 " + r.rotation_deg + "°" : "");
+    let html = "";
+    for (let i = 0; i < lines.length; i++) {
+      const ln = lines[i];
+      const low = ln.score < 0.55;
+      const coords = "矫正图 " + pt(ln.center_rect, 0) + " · 原图 " + pt(ln.camera_px, 0) + " · 屏幕归一 " + pt(ln.screen_norm, 3);
+      html += '<div class="line' + (low ? " low" : "") + '" data-text="' + esc(ln.text) + '" title="' + esc(coords) + '">' +
+        '<span class="idx">#' + (ln.i != null ? ln.i : i) + '</span>' +
+        '<span class="txt"><b>' + esc(ln.text) + '</b><small>' + esc(coords) + '</small></span>' +
+        '<span class="score">' + fmt(ln.score, 2) + '</span></div>';
+    }
+    box.innerHTML = html;
+    const nodes = box.querySelectorAll(".line");
+    for (let k = 0; k < nodes.length; k++) {
+      nodes[k].addEventListener("click", function () { $("query").value = this.getAttribute("data-text") || ""; $("query").focus(); });
+    }
+  }
+
+  function renderTarget(j) {
+    const t = j.target, box = $("targetBox");
+    if (!t) {
+      box.innerHTML = '<div class="muted">还没有搜索。先【开始识别】，再输入目标文字并【搜索目标】。</div>';
+      return;
+    }
+    const st = TARGET_STATUS[t.status] || [t.status || "未知状态", "warn"];
+    let html = '<div class="statusline"><span class="badge ' + st[1] + '">' + esc(st[0]) + '</span>' +
+      '<span class="big">“' + esc(t.query) + '”</span></div>';
+    html += '<div class="small" style="margin-bottom:8px">' + esc(t.reason_text || "") + '</div>';
+
+    let sel = t.selected;
+    if (!sel && t.selected_index !== null && t.selected_index !== undefined && t.candidates) {
+      for (let si = 0; si < t.candidates.length; si++) {
+        if (t.candidates[si].line_index === t.selected_index) { sel = t.candidates[si]; break; }
+      }
+    }
+    if (t.click_point) {
+      html += '<div class="kv">';
+      html += '<div class="k">目标文字</div><div class="v">' + esc(sel ? sel.text : "") + '（OCR 置信度 ' + fmt(sel ? sel.ocr_score : null, 2) + '）</div>';
+      html += '<div class="k">匹配方式</div><div class="v">' + esc(sel ? (MATCH_CN[sel.match_type] || sel.match_type) : "—") + '</div>';
+      html += '<div class="k">可点击区域</div><div class="v">' + esc(TYPE_CN[t.target_type] || t.target_type || "—") + '（置信度 ' + fmt(t.click_confidence, 2) + '）</div>';
+      html += '<div class="k">摄像头像素坐标</div><div class="v"><b>' + pt(t.click_point.camera_px, 1) + '</b></div>';
+      html += '<div class="k">矫正图像素坐标</div><div class="v">' + pt(t.click_point.rect_px, 1) + '</div>';
+      html += '<div class="k">屏幕归一化坐标</div><div class="v">' + pt(t.click_point.screen_norm, 4) + '　（0～1，左上为原点）</div>';
+      if (sel && sel.click_region_screen_norm && sel.click_region_screen_norm.length === 4) {
+        const r = sel.click_region_screen_norm;
+        html += '<div class="k">可点击区域(屏幕)</div><div class="v">u ' + fmt(r[0][0], 3) + '～' + fmt(r[1][0], 3) + '，v ' + fmt(r[0][1], 3) + '～' + fmt(r[2][1], 3) + '</div>';
+      }
+      html += '</div>';
+    } else if (sel) {
+      html += '<div class="kv">';
+      html += '<div class="k">识别到的文字</div><div class="v">' + esc(sel.text) + '（OCR 置信度 ' + fmt(sel.ocr_score, 2) + '）</div>';
+      html += '<div class="k">文字中心(摄像头)</div><div class="v">' + pt(sel.text_center.camera_px, 1) + '</div>';
+      html += '<div class="k">文字中心(矫正图)</div><div class="v">' + pt(sel.text_center.rect_px, 1) + '</div>';
+      html += '<div class="k">文字中心(屏幕归一)</div><div class="v">' + pt(sel.text_center.screen_norm, 4) + '</div>';
+      html += '</div><div class="note">⚠ 未输出点击坐标（待人工确认后才能使用）。</div>';
+    }
+    if (t.warnings && t.warnings.length) {
+      html += '<div class="note">提示：' + t.warnings.map(esc).join("；") + '</div>';
+    }
+    if (t.candidates && t.candidates.length) {
+      html += '<div class="cands"><div class="small muted">候选（共 ' + t.candidates.length + ' 个，按匹配程度排序）</div>';
+      for (let i = 0; i < t.candidates.length; i++) {
+        const c = t.candidates[i];
+        const isSel = !!(sel && c.line_index === sel.line_index);
+        html += '<div class="cand ' + (isSel ? "sel" : (c.eligible_top_tier ? "other" : "")) + '">' +
+          '<span class="ci">#' + c.line_index + '</span><b>' + esc(c.text) + '</b>' +
+          '<span class="cs">' + esc(MATCH_CN[c.match_type] || c.match_type) + ' · OCR ' + fmt(c.ocr_score, 2) + '</span>' +
+          '<span class="cs">' + esc(TYPE_CN[c.target_type] || c.target_type || "") + '</span>' +
+          (isSel ? '<span class="badge ok">已选中</span>' : (c.eligible_top_tier ? '<span class="badge warn">同分候选</span>' : "")) +
+          '</div>';
+      }
+      html += '</div>';
+    }
+    box.innerHTML = html;
+  }
+
+  function renderPerf(j) {
+    const r = j.result, m = j.image, box = $("perfBox");
+    if (!r) { box.innerHTML = '<div class="muted">识别后显示各项耗时。</div>'; return; }
+    const tt = r.timings || {}, sc = r.screen || {};
+    let rows = "";
+    function row(k, v) { rows += "<tr><td>" + k + "</td><td>" + v + "</td></tr>"; }
+    row("图片", (m ? (m.width + "×" + m.height) : "—") + (m && m.fetch_ms != null ? " · 取图 " + fmt(m.fetch_ms, 1) + " ms" : ""));
+    row("屏幕检测", fmt(sc.elapsed_ms, 1) + " ms（质量 " + fmt(sc.quality, 1) + " · " + esc(sc.quality_level || "—") + "）");
+    row("预处理", fmt(tt.preprocess_ms, 1) + " ms");
+    row("OCR 推理", fmt(tt.ocr_ms, 1) + " ms（" + (r.line_count || 0) + " 行" + (r.rotation_deg ? "，旋转 " + r.rotation_deg + "°" : "") + "）");
+    row("流程合计", "<b>" + fmt(tt.total_ms, 1) + " ms</b>");
+    if (j.target && j.target.elapsed_ms != null) row("目标搜索", fmt(j.target.elapsed_ms, 2) + " ms");
+    if (j.warmup_ms != null) row("模型预热", fmt(j.warmup_ms, 0) + " ms（启动时做一次，不计入上面）");
+    if (j.memory_mb && j.memory_mb.working_set_mb != null) row("进程内存", fmt(j.memory_mb.working_set_mb, 0) + " MB（峰值 " + fmt(j.memory_mb.peak_working_set_mb, 0) + " MB）");
+    if (r.warnings && r.warnings.length) row("提示", r.warnings.map(esc).join("<br>"));
+    box.innerHTML = '<table class="perf">' + rows + "</table>";
+  }
+
+  function renderLog(log) {
+    if (!log) return;
+    if (log.length === S.logLen) return;
+    S.logLen = log.length;
+    const box = $("logBox");
+    box.innerHTML = log.map(function (e) {
+      return '<span class="' + esc(e.level || "info") + '">[' + esc(e.t) + "] " + esc(e.msg) + "</span>";
+    }).join("\n");
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function renderButtons(j) {
+    const busy = !!(j.job && (j.job.status === "queued" || j.job.status === "running"));
+    S.busy = busy; S.hasImage = !!j.image; S.hasResult = !!(j.result);
+    const ids = ["btnPick", "btnCamStill", "btnCamPreview", "btnOcr", "btnSearch", "btnClear", "btnSave"];
+    for (let i = 0; i < ids.length; i++) $(ids[i]).disabled = busy;
+    $("btnOcr").disabled = busy || !S.hasImage;
+    $("btnSearch").disabled = busy || !S.hasResult;
+    $("btnClear").disabled = busy || !S.hasImage;
+    $("btnSave").disabled = busy || !S.hasResult;
+    $("btnStop").disabled = !busy;
+  }
+
+  function applyState(j) {
+    if (j.images) { S.images = j.images; S.imagesVersion = j.images_version; }
+    renderHeader(j);
+    applyImages();
+    renderCap(j);
+    renderOcr(j);
+    renderTarget(j);
+    renderPerf(j);
+    renderLog(j.log);
+    renderButtons(j);
+  }
+
+  async function poll() {
+    if (S.polling) return;
+    S.polling = true;
+    try {
+      const j = await api("/api/state?iv=" + S.imagesVersion);
+      const pc = $("pillConn"); pc.textContent = "本地服务：正常"; pc.className = "pill ok";
+      applyState(j);
+    } catch (e) {
+      const pc = $("pillConn"); pc.textContent = "本地服务：已断开（请重开 tools\\s03_debug.bat）"; pc.className = "pill bad";
+    } finally { S.polling = false; }
+  }
+  setInterval(poll, 700);
+  poll();
+
+  async function post(path, body) {
+    try {
+      return await api(path, { method: "POST", body: body || "" });
+    } catch (e) { toast("操作失败：" + e.message, 6000); return null; }
+  }
+  function afterSubmit(res) {
+    if (!res) return;
+    if (res.accepted === false) toast(res.error || "无法开始任务", 5000);
+    poll();
+  }
+
+  $("btnPick").addEventListener("click", function () { $("fileInput").click(); });
+  $("fileInput").addEventListener("change", async function (e) {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    toast("正在载入 " + f.name + " …");
+    try {
+      const r = await fetch("/api/load?autorun=1", { method: "POST", headers: { "X-PhoneBot-File-Name": encodeURIComponent(f.name) }, body: f });
+      const j = await r.json();
+      if (!j.ok) toast("载入失败：" + (j.error || ""), 6000);
+      else if (j.autorun === false) toast("图片已载入，但未能自动开始识别：" + (j.autorun_error || ""), 6000);
+      else toast("已载入本地图片，开始识别…");
+    } catch (err) { toast("载入失败：" + err.message, 6000); }
+    e.target.value = "";
+    poll();
+  });
+
+  $("btnCamStill").addEventListener("click", async function () { afterSubmit(await post("/api/camera?endpoint=still")); });
+  $("btnCamPreview").addEventListener("click", async function () { afterSubmit(await post("/api/camera?endpoint=preview")); });
+  $("btnOcr").addEventListener("click", async function () { afterSubmit(await post("/api/recognize")); });
+  $("btnStop").addEventListener("click", async function () {
+    const r = await post("/api/stop");
+    if (r && r.message) toast(r.message, 4500);
+    poll();
+  });
+  $("btnClear").addEventListener("click", async function () {
+    const r = await post("/api/clear_target");
+    if (r && r.ok === false) toast(r.message || r.error || "清除失败");
+    poll();
+  });
+  $("btnSave").addEventListener("click", async function () {
+    const r = await post("/api/save");
+    if (!r) return;
+    if (r.ok) toast("已保存到：" + r.dir, 8000); else toast(r.error || "保存失败", 6000);
+    poll();
+  });
+
+  async function doSearch() {
+    const q = $("query").value.trim();
+    if (!q) { toast("请先在搜索框里输入要找的文字（例如：蓝牙）"); $("query").focus(); return; }
+    try {
+      const r = await api("/api/search", { method: "POST", headers: { "Content-Type": "application/json; charset=utf-8" }, body: JSON.stringify({ query: q }) });
+      if (r.ok === false && r.error) toast(r.error, 5000);
+    } catch (e) { toast("搜索失败：" + e.message, 6000); }
+    poll();
+  }
+  $("btnSearch").addEventListener("click", doSearch);
+  $("query").addEventListener("keydown", function (e) { if (e.key === "Enter") doSearch(); });
+
+  const chips = $("chips").querySelectorAll("button");
+  for (let i = 0; i < chips.length; i++) {
+    chips[i].addEventListener("click", function () { $("query").value = this.getAttribute("data-q"); doSearch(); });
+  }
+
+  $("btnBoxes").addEventListener("click", function () {
+    S.showBoxes = !S.showBoxes;
+    this.classList.toggle("on", S.showBoxes);
+    this.textContent = (S.showBoxes ? "☑" : "☐") + " 显示识别框";
+    applyImages();
+  });
+})();
+</script>
+</body>
+</html>

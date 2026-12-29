@@ -1,4 +1,16 @@
-"""Check one PhoneBot report locally; publish only with --send. Python 3.8+."""
+"""PhoneBot 阶段报告的离线合规检查器（REPO-01 起不再直接向 main 上传单文件）。
+
+用法（在仓库根目录）：
+    python tools/phonebot_report.py REPO01-migration-v1.md
+
+只做本地检查：文件名、阶段标题、唯一的状态行、大小上限、明显的敏感信息。
+打印 "LOCAL OK" 才表示这份报告可以随 Git 分支提交。
+
+自 REPO-01 起，源码、文档和阶段报告统一通过 Git 分支与 PR 同步；旧版通过
+GitHub API 往 main 单独上传单个文件的 --send 入口已停用（调用会直接报错），
+避免 main 上的历史与分支内容分裂。当前工具仍保留 --send 参数只为给出明确提示。
+Python 3.8+。
+"""
 import argparse
 import base64
 import json
@@ -14,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORTS = ROOT / "reports"
 API = "repos/" + REPO
 DRAFT = "S01-camera-draft.md"
-NAMES = r"S0[1-5]-[a-z0-9-]+-v[1-9][0-9]*\.md"
+NAMES = r"(?:S0[1-5]|NET(?:0[1-9]|[1-9][0-9])|REPO(?:0[1-9]|[1-9][0-9]))-[a-z0-9-]+-v[1-9][0-9]*\.md"
 SENSITIVE = re.compile(
     r"(?i)(?:github_pat_|gh[pousr]_|sk-[a-z0-9]{12}|-----BEGIN .*PRIVATE KEY"
     r"|(?:password|passwd|token|api[_-]?key|ssid|密码|口令|密钥|令牌|wifi|wi-fi)"
@@ -25,7 +37,8 @@ SENSITIVE = re.compile(
 
 def checked(name):
     if name != DRAFT and not re.fullmatch(NAMES, name):
-        raise ValueError("Use an S01..S05 report filename only, e.g. S01-camera-v1.md")
+        raise ValueError("Use an S01..S05, NET01..NET99 or REPO01..REPO99 report filename only, "
+                         "e.g. S01-camera-v1.md, NET01-network-v1.md or REPO01-migration-v1.md")
     path = REPORTS / name
     if REPORTS.resolve() != REPORTS or path.is_symlink() or path.resolve().parent != REPORTS:
         raise ValueError("Refusing a redirected report path.")
@@ -34,7 +47,8 @@ def checked(name):
     data = path.read_bytes()
     text = data.decode("utf-8-sig")
     states = re.findall(r"(?m)^\*\*状态：(待验收|未通过|通过)\*\*[ \t\r]*$", text)
-    if not text.startswith("# " + name[:3] + " ") or len(states) != 1:
+    stage = name.split("-", 1)[0]
+    if not text.startswith("# " + stage + " ") or len(states) != 1:
         raise ValueError("Check the stage heading and the single status line.")
     if SENSITIVE.search(text) or "\x00" in text:
         raise ValueError("Possible sensitive text or attachment. Redact before publishing.")
@@ -105,13 +119,13 @@ def main():
     parser.add_argument("--ensure-repo", action="store_true", help="Create the exact private repo if absent.")
     args = parser.parse_args()
     data, status = checked(args.filename)
-    print("LOCAL OK:", args.filename, len(data), "bytes")
+    print("LOCAL OK:", args.filename, len(data), "bytes", "| status:", status)
     if not args.send:
-        print("Offline check only. No changes on GitHub.")
+        print("Offline check only. No changes on GitHub or in Git.")
         return
-    if not (status == "通过" or (args.filename == DRAFT and status == "待验收")):
-        raise ValueError("This unverified report must stay local.")
-    publish(args.filename, data, args.ensure_repo)
+    raise RuntimeError(
+        "Legacy single-file upload is retired since REPO-01. "
+        "Commit the report on a Git branch and sync it through a pull request instead.")
 
 
 if __name__ == "__main__":

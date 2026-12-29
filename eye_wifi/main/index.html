@@ -1,0 +1,237 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PhoneBot · 相机实验</title>
+<style>
+*{box-sizing:border-box}body{background:#f2f5f3;color:#132f32;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif;margin:0}
+main{max-width:1100px;margin:0 auto;padding:24px}header,.tools,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{font-size:21px;letter-spacing:-.7px;font-weight:750}.brand b{display:inline-block;width:15px;height:15px;border-radius:50%;border:4px solid #12917a;margin-right:8px}
+small,.meta{color:#506c70;font-size:14px}.grid{display:grid;grid-template-columns: minmax(0,1fr) 294px;gap:22px;margin-top:22px}.panel{padding:18px;border-radius:18px;background:#fff;border:1px solid #dbe5e0}
+h1,h2,p{margin:0 0 12px}h1{font-size:24px;line-height:1.5}h2{font-size:17px}
+#status{border-radius:26px;padding:6px 13px;background:#d9eee8;color:#0c6156;font-size:14px;font-weight:bold}
+#status.error{background:#fff0d9;color:#963d00}#photo{display:block;width:100%;height:auto;border-radius:12px;background:#183231}
+button{font:inherit;padding:9px 15px;border-radius:10px;background:#006b5c;color:white;border:0;font-weight:600;cursor:pointer}
+button.alt{background:#edf2f2;color:#183a40}button:hover{filter:brightness(.93)}button:disabled{opacity:.48;cursor:default}button:focus-visible{outline:3px solid #ed992c}
+.tools{justify-content:flex-start;margin-top:16px;gap:9px}
+.row{font-size:14px;color:#4f6869;margin:10px 0}#stat,#netinfo{font:14px Consolas,monospace}#tokenRow input{min-width:210px;padding:8px 10px;border:1px solid #c9d9d4;border-radius:9px;font:14px Consolas,monospace}
+#result{font-weight:700;color:#006b5c;padding:10px 0 4px;font-size:20px}
+#note{font-size:15px;min-height:55px}ol{padding-left:1.3em;margin:0}li{margin:8px 0}li::marker{color:#006b5c;font-weight:700}
+hr{border:0;border-top:1px solid #e0e9e6;margin:18px 0}
+#keys{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:10px 0}
+#keys button{background:#e4f0ec;color:#145e53}#keys button.selected{background:#aa411f;color:white}
+@media(max-width:870px){.grid{grid-template-columns:1fr}main{padding:14px}.panel{padding:13px}button{padding:8px 11px}header{gap:5px}}
+</style></head><body><main>
+<header><div class="brand"><b></b>PhoneBot　<small>ESP32-S3-EYE</small></div><span id="status" role="status">等待相机</span></header>
+<div class="grid">
+<div class="panel"><h1>相机预览</h1><canvas id="photo" width="800" height="600" aria-label="相机画面"></canvas>
+<div class="row"><span id="stat">正在接收第一张照片…</span><span id="netinfo">同一局域网 · 预览 800 × 600</span></div>
+<div class="tools"><button id="pause">暂停预览</button><button class="alt" id="save" disabled>保存原图</button><button class="alt" id="test" disabled>测九点</button></div>
+<div class="row" id="tokenRow"><span>访问码</span><input id="token" type="password" maxlength="64" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="串口输入 phonebot-token 查看"><button class="alt" id="saveToken">保存访问码</button></div>
+<div id="result" aria-live="polite"></div><div id="note">把手伸到镜头前再移开，确认画面在刷新。</div>
+</div>
+<aside class="panel"><h2>按顺序检查</h2><ol><li>画面随手移动，帧数持续增加，说明图传可用。</li><li>手机打开 <b>target.png</b>，四个色块全部入镜。镜头离屏幕约 35–45 厘米再垂直朝下，避免顶灯倒影。这个镜头是定焦，贴太近一定虚。</li><li>静止一下，点“测九点”：先取一张 1600 × 1200 原图再暂停。绿色十字应落在黑圆里，蓝圈为实测圆心。橙色请复查。</li></ol>
+<div id="choice" hidden><hr><h2>选数字，看预计落点</h2><div id="keys"></div><div id="xy" class="meta"></div></div>
+<hr><small>相机画面只在同一局域网内传输（需要访问码，不经过公网）。暂停仅冻结浏览器画面。“保存原图”和“测九点”会现取一张 1600 × 1200 的照片。结束后拔掉板子电源。九点测试只测图像定位，不会操作手机。</small></aside>
+</div></main>
+<script>
+'use strict';
+const markers=[[110,115],[970,115],[970,1805],[110,1805]],names=['红','绿','蓝','黄'], colors=['#ed1832','#06ae54','#0b70ff','#ffca00'];
+const targets=Array.from({length:9},(_,i)=>[214+326*(i%3),390+570*Math.floor(i/3)]);
+function colorType(r,g,b){
+ if(r<68&&g<68&&b<68)return 0;
+ if(r-g>37 && r-b>32 && r>1.25*g && r>1.24*b)return 1;
+ if(g-r>23 && g-b>15 && g>1.18*r && g>1.1*b)return 2;
+ if(b-r>36 && b-g>22 && b>1.23*r && b>1.14*g)return 3;
+ if(Math.min(r,g)-b>37 && r>=g*.86 && Math.min(r,g)>1.22*b)return 4;
+ return 0;
+}
+function mapFor(pts){
+ if(pts.length!=4)return null;
+ const turns=pts.map(([x,y],i)=>{let [u,v]=pts[(i+1)%4],[a,b]=pts[(i+2)%4];return (u-x)*(b-y)-(v-y)*(a-x)});
+ if(!turns.every(t=>Math.sign(t)==Math.sign(turns[0])&&Math.abs(t)>150))return null;
+ const [[x0,y0],[x1,y1],[x2,y2],[x3,y3]]=pts;
+ const a=x1-x2,b=x3-x2,c=x0-x1+x2-x3,d=y1-y2,e=y3-y2,f=y0-y1+y2-y3,det=a*e-b*d;
+ if(Math.abs(det)<1e-8)return null;
+ const g=(c*e-b*f)/det,h=(a*f-c*d)/det;
+ return (xx,yy)=>{let u=(xx-110)/860,v=(yy-115)/1690,z=1+g*u+h*v;
+ return [(x0+u*(x1-x0+g*x1)+v*(x3-x0+h*x3))/z,(y0+u*(y1-y0+g*y1)+v*(y3-y0+h*y3))/z]};
+}
+function distance(u,v){return Math.hypot(u[0]-v[0],u[1]-v[1])}
+function autoPoints({data,width:w,height:h}){
+ const n=w*h,labels=new Uint8Array(n),q=new Int32Array(n),best=[[],[],[],[]];
+ for(let i=0;i<n;i++){let j=i*4;labels[i]=colorType(data[j],data[j+1],data[j+2])}
+ function put(i,t){if(labels[i]===t){q[end++]=i;labels[i]=0}}
+ let end=0;
+ for(let i=0;i<n;i++){let t=labels[i];if(!t)continue;
+ let k=0,lo=w,hi=0,top=h,bot=0,xs=0,ys=0;end=0;put(i,t);
+ while(k<end){let p=q[k++],x=p%w,y=(p/w)|0;xs+=x;ys+=y;lo=Math.min(lo,x);hi=Math.max(hi,x);top=Math.min(top,y);bot=Math.max(bot,y);
+ if(x)put(p-1,t);if(x<w-1)put(p+1,t);if(y)put(p-w,t);if(y<h-1)put(p+w,t)}
+ let a=hi-lo+1,b=bot-top+1,fill=end/(a*b);
+ if(end>=Math.max(10,n/50000)&&end<n*.05&&fill>.30&&a/b>.33&&a/b<3&&lo>0&&hi<w-1&&top>0&&bot<h-1)best[t-1].push({xy:[xs/end,ys/end],area:end,score:end*fill*Math.min(a/b,b/a)})
+ }
+ best.forEach(v=>v.sort((a,b)=>b.score-a.score).splice(5));
+ if(best.some(v=>!v.length))return {miss:best.map((v,i)=>v.length?'':names[i]).join('、').replace(/、+/g,'、').replace(/^、|、$/g,'')};
+ let found=null,score=-1e10;
+ for(let a of best[0])for(let b of best[1])for(let c of best[2])for(let d of best[3]){
+  let items=[a,b,c,d],pts=items.map(t=>t.xy),proj=mapFor(pts);if(!proj)continue;
+  let widths=pts.map((p,i)=>distance(p,pts[(i+1)%4])),ratio=(widths[0]+widths[2])/(widths[1]+widths[3]);
+  let areas=items.map(t=>t.area),area=areas.reduce((x,y)=>x+y,0)/4,expected=widths[0]*widths[1]*.01128;
+  if(ratio<.22||ratio>1.12||Math.max(...areas)/Math.min(...areas)>8||area/expected<.19||area/expected>4.4)continue;
+  let s=Math.log(area)*.28-2*Math.abs(Math.log(ratio/.509))-.7*Math.abs(Math.log(area/expected))-.3*Math.log(Math.max(...areas)/Math.min(...areas));
+  if(s>score){score=s;found=pts}
+ }
+ return found?{pts:found}:{miss:'四角排列异常'};
+}
+function measure(pic,pts){
+ const {width:w,height:h,data}=pic,proj=mapFor(pts);if(!proj)return null;
+ return targets.map(([x,y])=>{
+ let p=proj(x,y),a=distance(proj(x-112,y),proj(x+112,y))/2,b=distance(proj(x,y-112),proj(x,y+112))/2,r=Math.min(a,b);
+ let fail={p,r,hit:false},limit=Math.ceil(1.48*Math.max(a,b)),X=Math.round(p[0]),Y=Math.round(p[1]);
+ if(!Number.isFinite(r)||r<4||limit>Math.min(w,h)*.35||X<r||Y<r||X>=w-r||Y>=h-r)return fail;
+ let min=255,max=0,sum=0,sx=0,sy=0,L=Math.max(0,X-limit),R=Math.min(w-1,X+limit),T=Math.max(0,Y-limit),B=Math.min(h-1,Y+limit);
+ function gray(u,v){const i=(v*w+u)*4;return (data[i]+2*data[i+1]+data[i+2])/4}
+ for(let v=T;v<=B;v++)for(let u=L;u<=R;u++){let k=gray(u,v);if(k<min)min=k;if(k>max)max=k}
+ if(max-min<50)return fail;
+ let thresh=min+.49*(max-min);
+ for(let v=T;v<=B;v++){
+  let left=R,right=L;
+  for(let u=L;u<=R;u++){if(gray(u,v)<thresh){left=Math.min(left,u);right=Math.max(right,u)}}
+  if(right-left>r*.23&&right-left<Math.max(a,b)*2.6){let count=right-left+1;sum+=count;sx+=count*(left+right)/2;sy+=count*v}
+ }
+ let fraction=sum/(Math.PI*a*b);if(fraction<.5||fraction>1.58)return fail;
+ let center=[sx/sum,sy/sum],error=distance(p,center);
+ return {p,r,center,error,hit:error<=.5*r};
+ });
+}
+const el=id=>document.getElementById(id);
+const canvas=el('photo'), ctx=canvas.getContext('2d',{willReadFrequently:true});
+const original=document.createElement('canvas'), base=original.getContext('2d',{willReadFrequently:true});
+let latest=null, paused=false, busy=false, seq=0, num=0, timer=0, active=null, pts=null, checks=null;
+let token=localStorage.getItem('phonebot_token')||'';
+el('token').value=token;
+function authHeaders(){const h={};if(token)h['X-PhoneBot-Token']=token;return h}
+let netStatus=null;
+async function pollStatus(){
+ try{
+  const response=await fetch('/status',{cache:'no-store'});
+  if(!response.ok)return;
+  netStatus=await response.json();
+  const baseLabel='预览 800 × 600';let label=baseLabel;
+  if(netStatus.sta_connected&&netStatus.ip)label='局域网 '+netStatus.ip+(netStatus.mdns_started?' · phonebot.local':'')+' · '+baseLabel;
+  else if(netStatus.ap_active)label='备用热点 '+(netStatus.ap_ssid||'')+' · '+baseLabel;
+  else label='Wi-Fi '+(netStatus.wifi_state||'未连接')+' · '+baseLabel;
+  el('netinfo').textContent=label;
+ }catch(e){}
+}
+el('saveToken').onclick=()=>{
+ token=el('token').value.trim();
+ if(token)localStorage.setItem('phonebot_token',token);else localStorage.removeItem('phonebot_token');
+ say('访问码已保存','只保存在这个浏览器里。');
+ if(!paused)schedule(0);
+};
+function state(label,err=false){el('status').textContent=label;el('status').className=err?'error':''}
+function say(result,note){el('result').textContent=result;el('note').textContent=note}
+function schedule(ms){clearTimeout(timer);if(!paused&&!busy)timer=setTimeout(refresh,ms)}
+async function refresh(){
+ const gen=seq, ctl=new AbortController();active=ctl;
+ const timeout=setTimeout(()=>ctl.abort(),6800);
+ try{
+  let response=await fetch('/capture?t='+Date.now(),{cache:'no-store',signal:ctl.signal,headers:authHeaders()});
+  if(response.status===401)throw Error('auth');
+  if(!response.ok)throw Error('capture');
+  let blob=await response.blob(),url=URL.createObjectURL(blob),img=new Image();
+  try{img.src=url;await img.decode()}finally{URL.revokeObjectURL(url)}
+  if(gen!==seq||paused)return;
+  let w=img.naturalWidth,h=img.naturalHeight;
+  if(!w||!h)throw Error('jpeg');
+  if(original.width!==w||original.height!==h){original.width=canvas.width=w;original.height=canvas.height=h}
+  base.drawImage(img,0,0);ctx.drawImage(original,0,0);latest=blob;
+  el('stat').textContent=w+' × '+h+'　·　已收 '+(++num)+' 帧';
+  el('save').disabled=el('test').disabled=false;
+  state('正在预览');say('','把手伸到镜头前再移开，确认画面在刷新。');schedule(40);
+ }catch(e){
+  if(gen!==seq||paused)return;
+  if(e&&e.message==='auth'){state('需要访问码',true);say('需要访问码','在电脑 USB 串口控制台输入 phonebot-token，把显示的那串字符填到“访问码”里，再点“保存访问码”。');el('save').disabled=el('test').disabled=true;schedule(2500);return}
+  state('等待重连',true);say('没有收到新照片','确认这台设备和开发板在同一个局域网（同一个路由器），并且电脑串口里显示 ONLINE 和访问地址。');
+  el('save').disabled=el('test').disabled=true;schedule(1500);
+ }finally{clearTimeout(timeout);if(active===ctl)active=null}
+}
+function freeze(val){
+ paused=val;seq++;clearTimeout(timer);if(active)active.abort();
+ el('pause').textContent=paused?'继续预览':'暂停预览';
+ state(paused?'画面已暂停':'正在连接');
+ if(!paused){
+  el('choice').hidden=true;checks=null;pts=null;el('save').disabled=el('test').disabled=true;
+  if(latest)ctx.drawImage(original,0,0);
+  say('','正在更新…');schedule(0);
+ }
+}
+el('pause').onclick=()=>freeze(!paused);
+function download(blob){
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+ a.download='eye-'+Date.now()+'.jpg';document.body.append(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(a.href),2200);
+}
+async function grabStill(){
+ clearTimeout(timer);if(active)active.abort();
+ const ctl=new AbortController();active=ctl;
+ const timeout=setTimeout(()=>ctl.abort(),9000);
+ try{
+  const response=await fetch('/still?t='+Date.now(),{cache:'no-store',signal:ctl.signal,headers:authHeaders()});
+  if(response.status===401)throw Error('auth');
+  if(!response.ok)throw Error('still');
+  let blob=await response.blob(),url=URL.createObjectURL(blob),img=new Image();
+  try{img.src=url;await img.decode()}finally{URL.revokeObjectURL(url)}
+  return {blob,img};
+ }finally{clearTimeout(timeout);if(active===ctl)active=null}
+}
+el('save').onclick=async()=>{
+ if(!latest||busy)return;
+ busy=true;seq++;el('save').disabled=true;
+ try{
+  const {blob,img}=await grabStill();
+  download(blob);
+  say('','已保存原图 '+img.naturalWidth+' × '+img.naturalHeight+'，'+Math.max(1,Math.round(blob.size/1024))+' KB。');
+ }catch(e){
+  say('保存失败',e&&e.message==='auth'?'需要访问码：在电脑串口输入 phonebot-token，把结果填到“访问码”后再试。':'请确认仍在同一局域网，再点一次“保存原图”。');
+ }finally{busy=false;el('save').disabled=false;if(!paused)schedule(0)}
+};
+function plot(n){
+ ctx.drawImage(original,0,0);
+ ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+ ctx.closePath();ctx.strokeStyle='#28ddbd';ctx.lineWidth=2;ctx.stroke();
+ checks.forEach((t,i)=>{
+  if(t.center){ctx.beginPath();ctx.arc(t.center[0],t.center[1],t.r*.35,0,2*Math.PI);ctx.strokeStyle='#21acf5';ctx.lineWidth=2;ctx.stroke()}
+  let [x,y]=t.p,a=t.r*.77;
+  ctx.beginPath();ctx.moveTo(x-a,y);ctx.lineTo(x+a,y);ctx.moveTo(x,y-a);ctx.lineTo(x,y+a);
+  ctx.lineWidth=4;ctx.strokeStyle='#122431';ctx.stroke();ctx.lineWidth=2.5;
+  ctx.strokeStyle=i===n-1?'#ff392d':t.hit?'#26f1ad':'#ff9e26';ctx.stroke();
+ });
+ Array.from(el('keys').children).forEach((b,i)=>b.className=n===i+1?'selected':'');
+ if(!n){el('xy').textContent='数字键只在照片上画出红色准星。';return}
+ let p=checks[n-1].p;
+ el('xy').textContent='数字 '+n+' 的照片坐标为 ('+Math.round(p[0])+', '+Math.round(p[1])+')，从左上角算起。';
+}
+for(let i=1;i<=9;i++){const b=document.createElement('button');b.textContent=i;b.onclick=()=>{if(checks)plot(i)};el('keys').appendChild(b)}
+el('test').onclick=async()=>{
+ if(!latest||busy)return;
+ freeze(true);busy=true;el('choice').hidden=true;el('test').disabled=true;
+ say('正在取原图…','等一下，正在向相机要一张 1600 × 1200 的静止画面。');
+ try{
+  const {blob,img}=await grabStill();
+  if(!paused)return;
+  const w=img.naturalWidth,h=img.naturalHeight;
+  if(original.width!==w||original.height!==h){original.width=canvas.width=w;original.height=canvas.height=h}
+  base.drawImage(img,0,0);ctx.drawImage(original,0,0);latest=blob;
+  el('stat').textContent=w+' × '+h+'　·　原图';
+  const pic=base.getImageData(0,0,w,h);
+  pts=autoPoints(pic).pts;checks=pts?measure(pic,pts):null;
+  if(!checks){say('没有找到四角色块','点“继续预览”，拍全红、绿、蓝、黄四个色块，避免反光和彩色背景，再重新测试。');return}
+  let count=checks.filter(t=>t.hit).length;
+  el('choice').hidden=false;plot(0);
+  say(count+' / 9 命中',count===9?'请核对准星位置。再平移手机，点“继续预览”，待帧数增加后重测。':'请检查橙色准星和四边形。让屏幕尽量占满画面，同时保留四个完整色块。');
+ }catch(e){
+  say('没有取到原图',e&&e.message==='auth'?'需要访问码：在电脑串口输入 phonebot-token，把结果填到“访问码”后再试。':'请确认仍在同一局域网，再点一次“测九点”。');
+ }finally{busy=false;el('test').disabled=false}
+};
+refresh();pollStatus();setInterval(pollStatus,8000);
+</script></body></html>

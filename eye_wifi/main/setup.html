@@ -1,0 +1,72 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PhoneBot · 首次配网</title>
+<style>
+*{box-sizing:border-box}body{background:#f2f5f3;color:#132f32;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif;margin:0}
+main{max-width:520px;margin:0 auto;padding:22px 16px 40px}
+.brand{font-size:21px;letter-spacing:-.7px;font-weight:750;margin-bottom:14px}.brand b{display:inline-block;width:15px;height:15px;border-radius:50%;border:4px solid #12917a;margin-right:8px;vertical-align:middle}
+.panel{padding:18px;border-radius:18px;background:#fff;border:1px solid #dbe5e0;margin-bottom:14px}
+h1{font-size:22px;margin:0 0 10px}h2{font-size:17px;margin:0 0 8px}p{margin:0 0 10px}
+small,.meta{color:#506c70;font-size:14px}
+label{display:block;font-weight:600;margin:14px 0 6px}
+input{width:100%;font:inherit;padding:11px 12px;border-radius:10px;border:1px solid #b9ccc6;background:#fbfdfc}
+input:focus{outline:3px solid #9fded0;border-color:#12917a}
+button{font:inherit;width:100%;margin-top:18px;padding:12px 16px;border-radius:10px;background:#006b5c;color:#fff;border:0;font-weight:700;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+#msg{margin-top:14px;padding:11px 13px;border-radius:10px;font-weight:600;min-height:46px;background:#eef4f2;color:#24474d}
+#msg.ok{background:#d9eee8;color:#0c6156}#msg.err{background:#fff0d9;color:#963d00}
+ol{padding-left:1.25em;margin:0}li{margin:8px 0}li::marker{color:#006b5c;font-weight:700}
+.hide{display:none}
+</style></head><body><main>
+<div class="brand"><b></b>PhoneBot　<small>首次配网</small></div>
+
+<div class="panel" id="formPanel">
+<h1>连接家里的 Wi-Fi</h1>
+<p>你现在连着开发板自己的备用热点。在这里填家里路由器的 <b>2.4 GHz Wi-Fi</b> 名称和密码，开发板会保存并主动连上路由器。<b>电脑不需要切换 Wi-Fi。</b></p>
+<small>密码框带圆点遮挡。不要把密码发到聊天记录或 GitHub。本页不会把密码显示出来，也不会写进日志。</small>
+
+<label for="ssid">家庭 Wi-Fi 名称（SSID）</label>
+<input id="ssid" type="text" maxlength="32" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="例：TP-LINK_2.4G">
+
+<label for="pass">家庭 Wi-Fi 密码（8–64 位）</label>
+<input id="pass" type="password" maxlength="64" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="输入密码">
+
+<button id="send">保存并连接</button>
+<div id="msg">填好后点“保存并连接”。</div>
+</div>
+
+<div class="panel">
+<h2>接下来会发生什么</h2>
+<ol>
+<li>开发板保存 Wi-Fi 信息到自己的内部的 NVS 存储（类似“小硬盘”）。</li>
+<li>开发板连上你家的路由器，自动拿到一个局域网 IP；几秒后 <b>备用热点会自动关闭</b>，手机会自动切回你家 Wi-Fi。</li>
+<li>之后在同一个家里 Wi-Fi 下，用手机或电脑访问 <b>http://phonebot.local/</b>（不支持时改用串口显示的局域网 IP）。</li>
+<li>摄像头画面需要访问码：在电脑 USB 串口控制台输入 <code>phonebot-token</code> 查看，填到网页里的“访问码”输入框。</li>
+</ol>
+<p><small>如果连接失败：备用热点会在约 15–20 秒后自动重新出现，重新连接它再试一次（检查是否选对了 2.4 GHz 的 Wi-Fi，密码是否大小写正确）。</small></p>
+</div>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+function say(text,kind){const m=$('msg');m.textContent=text;m.className=kind||''}
+$('send').onclick=async()=>{
+ const ssid=$('ssid').value.trim(), pass=$('pass').value;
+ if(!ssid){say('请先填写家庭 Wi-Fi 名称。','err');$('ssid').focus();return}
+ if(pass.length<8||pass.length>64){say('密码长度应为 8–64 位，请检查后再试。','err');$('pass').focus();return}
+ $('send').disabled=true;say('正在保存并尝试连接…大约需要 10–20 秒，请不要关闭页面。');
+ try{
+  const r=await fetch('/api/wifi',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ssid:ssid,password:pass})});
+  let data={};try{data=await r.json()}catch(e){}
+  if(r.ok&&data.ok){
+   $('pass').value='';
+   say('已保存。开发板正在连接你家的 Wi-Fi。连上后备用热点会关闭，手机将自动切回家里 Wi-Fi。请把手机连回家里的 Wi-Fi，再访问 http://phonebot.local/ 。','ok');
+   return;
+  }
+  const map={invalid_length:'内容太长或为空，请检查。',invalid_json:'请求格式有误，请刷新页面重试。',invalid_fields:'名称或密码不符合要求：名称 1–32 个字符，密码 8–64 位。',save_failed:'开发和保存失败（NVS 写入错误），请重试一次。',ap_client_required:'只允许连着 PhoneBot 备用热点时配网。'};
+  say('保存失败：'+(map[data.error]||data.error||('HTTP '+r.status)),'err');
+ }catch(e){
+  say('没有收到开发板回复。请确认手机还连着 PhoneBot 备用热点，等几秒后再点一次。','err');
+ }finally{$('send').disabled=false}
+};
+</script></body></html>

@@ -1,0 +1,10 @@
+# 文本文件在仓库内统一用 LF 存储；图片与二进制按原样保存。
+* text=auto
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.bmp binary
+*.bin binary
+*.onnx binary
+*.ico binary

@@ -1,0 +1,43 @@
+# ---- Python ----
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ---- 本机运行数据（照片、日志、缓存、备份、回执）----
+# 这些目录只存在于各自电脑上，永不入库；规则只忽略目录，不忽略所有图片/JSON/HTML。
+.cache/
+data/
+logs/
+backup/
+reports/_receipts/
+reports/_drafts/
+产品展示/
+
+# ---- 第三方模型二进制（来源与校验见 docs/MODELS.md）----
+*.onnx
+
+# ---- 固件构建产物与第三方组件缓存 ----
+eye_wifi/build/
+eye_wifi/managed_components/
+eye_wifi/.vscode/
+*.bin
+*.elf
+*.map
+*.a
+*.o
+
+# ---- 日志与临时文件 ----
+*.log
+*.tmp
+*.bak
+~$*
+
+# ---- 编辑器 / 系统 ----
+.DS_Store
+Thumbs.db
+.idea/
